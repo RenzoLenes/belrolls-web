@@ -65,4 +65,28 @@ describe('mensaje de WhatsApp', () => {
     expect(new URL(url).searchParams.get('text')).toBe(msg);
     expect(msg).toContain('Nombre: Ana & José #1');
   });
+  it('convierte en espacio cualquier separador de línea', () => {
+    const name = 'Ana\vMaría\fdel\u0085Carmen\u2028Pérez\u2029Ruiz';
+    const msg = buildOrderMessage(cart, { ...details, name }, catalog, storeSettings);
+    expect(msg).toContain('Nombre: Ana María del Carmen Pérez Ruiz\n');
+  });
+
+  it('un nombre con emoji llega completo en el enlace', () => {
+    const msg = buildOrderMessage(cart, { ...details, name: 'Ana 🎂' }, catalog, storeSettings);
+    expect(msg).toContain('Nombre: Ana 🎂\n');
+    expect(new URL(whatsappUrl(msg, storeSettings)).searchParams.get('text')).toBe(msg);
+  });
+
+  it('quita los sustitutos sueltos para que el enlace nunca falle', () => {
+    const msg = buildOrderMessage(
+      cart,
+      { ...details, name: 'Ana\uD83D', district: '\uDE00Miraflores', giftNote: 'Hola \uDC00\uD800' },
+      catalog,
+      storeSettings,
+    );
+    expect(msg).toContain('Nombre: Ana\n');
+    expect(msg).toContain('Distrito: Miraflores\n');
+    expect(msg.endsWith('Dedicatoria: Hola')).toBe(true);
+    expect(() => whatsappUrl(msg, storeSettings)).not.toThrow();
+  });
 });

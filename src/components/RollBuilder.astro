@@ -58,6 +58,7 @@
         <span class="digits" aria-hidden="true" data-price></span>
       </p>
       <button type="button" class="cta" data-cta disabled>Elige una cobertura</button>
+      <button type="button" class="see-order" data-see-order hidden>Ver mi pedido</button>
       <ul class="list" aria-label="Tu rol" data-list></ul>
     </div>
 
@@ -102,7 +103,8 @@
   }
   .app {
     position: relative;
-    height: 100dvh;
+    /* Bajo el encabezado fijo: la sección entra entera en la pantalla. */
+    height: calc(100dvh - var(--header-h));
     min-height: 640px;
     padding: 32px clamp(24px, 4.4vw, 72px);
     display: grid;
@@ -292,6 +294,18 @@
   .cta:active {
     transform: scale(0.97);
   }
+  .see-order {
+    display: block;
+    margin: -14px auto 18px;
+    padding: 0;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .see-order[hidden] {
+    display: none;
+  }
   .cta[disabled] {
     opacity: 0.35;
     cursor: not-allowed;
@@ -362,7 +376,7 @@
   @media (max-width: 860px) {
     .app {
       height: auto;
-      min-height: 100dvh;
+      min-height: calc(100dvh - var(--header-h));
       padding: 18px 20px 22px;
       grid-template: auto 43dvh auto auto auto / 1fr auto;
       gap: 0;
@@ -446,6 +460,11 @@
       padding: 15px 10px;
       font-size: 15px;
       white-space: nowrap;
+    }
+    .see-order {
+      grid-column: 1 / -1;
+      justify-self: start;
+      margin: 12px 0 0;
     }
     .list {
       grid-column: 1 / -1;

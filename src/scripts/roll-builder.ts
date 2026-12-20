@@ -28,6 +28,7 @@ function initBuilder(root: HTMLElement) {
   const again = q<HTMLButtonElement>('[data-again]');
   const stepsNav = q<HTMLElement>('[data-steps]');
   const status = q<HTMLElement>('[data-status]');
+  const seeOrder = q<HTMLButtonElement>('[data-see-order]');
 
   const STEPS = [
     { name: 'Cobertura', em: 'Arma', rest: ' tu rol', group: 'Coberturas' },
@@ -144,6 +145,7 @@ function initBuilder(root: HTMLElement) {
     cartStore.add({ kind: 'custom', coverId: state.cover.id, toppingIds: state.tops.map((t) => t.id) });
     state.addedUntil = performance.now() + ADDED_MS;
     status.textContent = 'Agregado al pedido';
+    seeOrder.hidden = false;
     setTimeout(() => {
       status.textContent = '';
       render();
@@ -355,6 +357,11 @@ function initBuilder(root: HTMLElement) {
     else addToOrder();
   });
   again.addEventListener('click', reset);
+  // «Ver mi pedido» aparece tras agregar y se va si el pedido queda vacío.
+  seeOrder.addEventListener('click', () => window.dispatchEvent(new Event('belrolls:open-order')));
+  cartStore.subscribe((cart) => {
+    if (cart.length === 0) seeOrder.hidden = true;
+  });
 
   paintStep();
 }

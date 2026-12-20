@@ -1,6 +1,8 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import OrderPanel from '../components/OrderPanel.astro';
 import RollBuilder from '../components/RollBuilder.astro';
 import logo from '../assets/logo-crema.png';
 import { catalog } from '../data/catalog';
@@ -9,17 +11,19 @@ import { serializeStoreData } from '../scripts/store-data';
 ---
 
 <Base title="Belrolls · Rolls de canela" description="Rolls de canela hechos a pedido. Arma el tuyo y pídelo por WhatsApp.">
+  <Header />
   <main>
     <div class="intro">
       <Image src={logo} alt="Belrolls" width={240} />
     </div>
     <RollBuilder />
   </main>
+  <OrderPanel />
   <script type="application/json" id="store-data" set:html={serializeStoreData({ catalog, settings: storeSettings })} />
 </Base>
 <style>
   .intro {
-    min-height: 100svh;
+    min-height: calc(100svh - var(--header-h));
     display: grid;
     place-items: center;
     background: var(--guinda);

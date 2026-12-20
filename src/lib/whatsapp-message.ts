@@ -11,8 +11,12 @@ export interface OrderDetails {
   giftNote?: string;
 }
 
-// Los saltos de línea y tabuladores romperían el formato del mensaje: se vuelven un espacio.
-const clean = (text: string): string => text.replace(/[\r\n\t]+/g, ' ').trim();
+// Cualquier separador de línea o tabulador rompería el formato del mensaje: se vuelve un espacio.
+const LINE_BREAKS = /[\r\n\t\v\f\u0085\u2028\u2029]+/g;
+// Un sustituto UTF-16 suelto (mitad de un emoji) haría fallar encodeURIComponent: se quita.
+const LONE_SURROGATES = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
+const clean = (text: string): string => text.replace(LONE_SURROGATES, '').replace(LINE_BREAKS, ' ').trim();
 
 export function buildOrderMessage(
   cart: Cart,
