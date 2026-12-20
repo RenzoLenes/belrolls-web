@@ -1,0 +1,156 @@
+# Belrolls · web
+
+La página donde tus clientes arman su rol o eligen un sabor de la casa y te mandan el pedido
+por WhatsApp ya escrito. No tiene base de datos ni panel: todo lo que cambia (precios, sabores,
+días de entrega) vive en **dos archivos de texto**. Los editas, vuelves a publicar y listo.
+
+| Qué quieres cambiar | Archivo |
+|---|---|
+| Precios, coberturas, toppings y sabores | `src/data/catalog.ts` |
+| WhatsApp, días de entrega, temporadas, días cerrados | `src/data/store-settings.ts` |
+| Fotos de los sabores | `src/assets/flavors/` |
+| Foto grande de la portada | `src/assets/hero/hero-rolls.png` |
+| Logo | `src/assets/logo-crema.png` |
+| Imagen que aparece al compartir el enlace | `public/og.jpg` (1200 × 630 px) |
+
+Puedes editar los archivos desde GitHub (botón del lápiz) o desde cualquier editor de texto.
+Cambia solo lo que está entre comillas o los números, y deja intactas las comas, llaves y
+corchetes. Si algo se rompe, la publicación falla y la página anterior sigue en línea.
+
+## Cambiar un precio
+
+Los precios se escriben **en céntimos, sin punto ni coma**: `1500` son S/ 15.00 y `350` son S/ 3.50.
+
+En `src/data/catalog.ts`:
+
+- **Rol base** (el precio de partida del armador): `baseRollPrice: 1200,`
+- **Una cobertura o un topping:** busca su nombre y cambia `price`. Lo que se cobra es lo que
+  suma al rol base. Por ejemplo, para que la Nutella sume S/ 3.50:
+
+  ```ts
+  id: 'nutella',
+  name: 'Nutella',
+  price: 350,
+  ```
+
+- **Un sabor de la casa:** busca su nombre en la lista `flavors` y cambia `price` (es el precio
+  del rol completo).
+
+## Deshabilitar un sabor, una cobertura o un topping
+
+Cada uno tiene `available: true`. Cámbialo a `false` y deja de aparecer en la página:
+
+```ts
+id: 'mocaccino',
+name: 'Mocaccino',
+price: 1500,
+available: false,
+```
+
+Para volver a ofrecerlo, ponlo otra vez en `true`. Si alguien tenía ese producto guardado en su
+pedido, la página se lo quita y le avisa.
+
+Otros datos de cada sabor:
+
+- `description`: el texto que se lee en el destacado.
+- `featured: true`: aparece en el destacado grande (máximo 5). Con `false` solo sale en el menú.
+- `color`: el color de la forma del menú.
+
+El máximo de toppings por rol es `maxToppings: 3`.
+
+## Abrir una temporada y cerrar días
+
+En `src/data/store-settings.ts`, cada temporada tiene tres fechas (año-mes-día):
+
+```ts
+seasons: [
+  { ordersFrom: '2026-12-18', deliverFrom: '2026-12-21', deliverTo: '2026-12-31' },
+],
+```
+
+- `ordersFrom`: desde qué día se aceptan pedidos.
+- `deliverFrom` y `deliverTo`: primera y última entrega de la temporada.
+
+Para abrir una temporada nueva, agrega otra línea igual dentro de los corchetes (separada por
+coma). Fuera de toda temporada, la página se puede mirar y armar, pero en vez del botón de
+WhatsApp dice cuándo vuelves a recibir pedidos (o «Pronto anunciaremos nuevas fechas» si no hay
+ninguna futura).
+
+Para **cerrar días sueltos** (un feriado, un día que no horneas), agrégalos a `closedDates`:
+
+```ts
+closedDates: ['2026-12-25', '2027-01-01'],
+```
+
+Otros ajustes del mismo archivo:
+
+- `deliveryWeekdays: [1, 3, 5]`: días de entrega (0 = domingo, 1 = lunes … 6 = sábado).
+- `leadHours: 24`: con cuántas horas de anticipación recibes pedidos.
+- `freeShippingFrom: 3`: desde cuántos roles el envío es gratis.
+- `whatsapp: '51914907495'`: tu número, con el 51 adelante y sin espacios.
+
+## Reemplazar las fotos de muestra
+
+- **Sabores:** guarda la foto nueva en `src/assets/flavors/` (PNG o JPG, idealmente cuadrada, de
+  al menos 900 px, sin texto encima) y pon su nombre de archivo en el `image` del sabor en
+  `catalog.ts`. Para un sabor nuevo, copia el bloque de uno existente y cambia `id` (sin tildes
+  ni espacios, por ejemplo `'tres-leches'`), nombre, precio, descripción e imagen. La página
+  genera sola las versiones livianas para celular.
+- **Portada:** reemplaza `src/assets/hero/hero-rolls.png` por otra con fondo transparente y el
+  mismo nombre.
+- **Logo:** reemplaza `src/assets/logo-crema.png` (logo en color crema, fondo transparente).
+- **Al compartir:** `public/og.jpg`, de 1200 × 630 px.
+
+Las imágenes del armador («Arma tu rol») están en `public/builder/` y se generan con un script;
+no conviene cambiarlas a mano.
+
+## Antes de publicar
+
+Mientras el catálogo o los ajustes digan `isSample: true`, la página muestra el aviso «Precios de
+muestra» y no se debe publicar. Para ver qué falta, en la carpeta del proyecto:
+
+```sh
+pnpm check:launch
+```
+
+Lista lo que todavía hay que confirmar (precios, sabores, fechas, fotos, textos) y termina con
+error hasta que esté todo. Cuando confirmes los datos reales:
+
+1. Pon `isSample: false` en `src/data/catalog.ts` y en `src/data/store-settings.ts` (el aviso
+   desaparece solo).
+2. Con el dominio elegido, agrega `site` en `astro.config.mjs`, por ejemplo
+   `site: 'https://belrolls.pe',`. Sin él, la imagen al compartir por WhatsApp o Facebook no se ve.
+3. Vuelve a correr `pnpm check:launch`: debe decir «Listo para publicar».
+
+## Cómo se publicaría en Cloudflare Pages
+
+Todavía no está publicada. Cuando se decida el dominio, los pasos serían:
+
+1. Subir el proyecto a un repositorio privado de GitHub.
+2. En Cloudflare, entrar a **Workers & Pages → Create → Pages → Connect to Git** y elegir ese
+   repositorio.
+3. Configurar la compilación:
+   - Framework preset: **Astro**
+   - Build command: `pnpm build`
+   - Build output directory: `dist`
+   - Variable de entorno `NODE_VERSION` = `22` (o más nueva)
+4. Guardar. Cloudflare compila y da una dirección `*.pages.dev` para revisar.
+5. En **Custom domains**, conectar el dominio elegido.
+
+Desde ahí, cada cambio que guardes en GitHub (un precio, un sabor, una temporada) se publica
+solo en uno o dos minutos. Si una compilación falla, sigue en línea la versión anterior.
+
+## Para quien programa
+
+```sh
+pnpm install
+pnpm dev            # http://localhost:4321
+pnpm check          # tipos
+pnpm test           # pruebas unitarias (Vitest)
+pnpm test:e2e       # pruebas de punta a punta (Playwright, con el Chrome instalado)
+pnpm build          # sitio estático en dist/
+pnpm check:launch   # control de salida
+```
+
+Ninguna prueba envía mensajes de WhatsApp: solo revisan el enlace. La especificación está en
+`docs/superpowers/specs/2026-12-20-belrolls-web-design.md`.

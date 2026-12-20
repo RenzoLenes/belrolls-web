@@ -1,7 +1,9 @@
-@import '@fontsource/bagel-fat-one/400.css';
-@import '@fontsource/borel/400.css';
-@import '@fontsource/figtree/400.css';
-@import '@fontsource/figtree/600.css';
+/* Solo el subconjunto latino: cubre el español (tildes, ñ, ¡, ¿, «»). Los demás subconjuntos
+   se incrustaban en el CSS como base64 y lo triplicaban. */
+@import '@fontsource/bagel-fat-one/latin-400.css';
+@import '@fontsource/borel/latin-400.css';
+@import '@fontsource/figtree/latin-400.css';
+@import '@fontsource/figtree/latin-600.css';
 
 :root {
   --guinda: #7b011a;

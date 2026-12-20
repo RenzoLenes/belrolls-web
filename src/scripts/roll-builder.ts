@@ -68,7 +68,13 @@ function initBuilder(root: HTMLElement) {
     preloadImages(toppings.flatMap((t) => t.pieces.map((p) => p.src)));
     paintSwatches();
   }
-  if ('IntersectionObserver' in window) {
+  // Se empieza a mirar recién con la página cargada: así el arte del armador no le quita
+  // ancho de banda al rol de la portada (la imagen más grande de la primera pantalla, LCP).
+  function watch() {
+    if (!('IntersectionObserver' in window)) {
+      activate();
+      return;
+    }
     // Una pantalla de margen arriba y abajo: carga antes de que la sección se vea.
     const io = new IntersectionObserver(
       (entries) => {
@@ -80,9 +86,9 @@ function initBuilder(root: HTMLElement) {
       { rootMargin: '100% 0px' },
     );
     io.observe(root);
-  } else {
-    activate();
   }
+  if (document.readyState === 'complete') watch();
+  else window.addEventListener('load', watch, { once: true });
 
   /* ---------- Acciones ---------- */
   // Una animación a la vez, como en la prueba: mientras corre, las opciones esperan.

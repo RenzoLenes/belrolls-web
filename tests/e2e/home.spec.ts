@@ -15,6 +15,9 @@ test('la portada lleva a «Arma tu rol» y a los sabores', async ({ page }) => {
   const hero = page.locator('[data-hero]');
   await expect(hero.getByRole('link', { name: 'Arma tu rol' })).toHaveAttribute('href', '#arma-tu-rol');
   await expect(hero.getByRole('link', { name: 'Ver sabores' })).toHaveAttribute('href', '#sabores');
+  // Los destinos existen: un enlace a una sección inexistente no haría nada.
+  await expect(page.locator('#arma-tu-rol')).toHaveCount(1);
+  await expect(page.locator('#sabores')).toHaveCount(1);
   await expect(hero).toContainText('Entregas lunes, miércoles y viernes');
   await expect(hero).toContainText('Envío gratis desde 3 roles');
 });
@@ -84,4 +87,11 @@ test('la primera carga de la portada pesa menos de 1,5 MB', async ({ page }, tes
   testInfo.annotations.push({ type: 'first-load-bytes', description: String(total) });
   console.log(`primera carga: ${total} bytes en ${requests.length} pedidos`);
   expect(total).toBeLessThan(1.5 * 1024 * 1024);
+});
+
+test('con datos de muestra se avisa «Precios de muestra» una sola vez', async ({ page }) => {
+  await page.goto('/');
+  const notice = page.getByText('Precios de muestra');
+  await expect(notice).toHaveCount(1);
+  await expect(notice).toBeVisible();
 });

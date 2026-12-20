@@ -8,6 +8,7 @@ import Hero from '../components/Hero.astro';
 import HowToOrder from '../components/HowToOrder.astro';
 import OrderPanel from '../components/OrderPanel.astro';
 import RollBuilder from '../components/RollBuilder.astro';
+import SampleNotice from '../components/SampleNotice.astro';
 import { catalog } from '../data/catalog';
 import { storeSettings } from '../data/store-settings';
 import { serializeStoreData } from '../scripts/store-data';
@@ -18,6 +19,7 @@ import { serializeStoreData } from '../scripts/store-data';
   description="Roles de canela grandes y recién horneados. Arma el tuyo con cobertura y toppings, o elige un sabor de la casa, y pídelo por WhatsApp."
 >
   <Header />
+  <SampleNotice />
   <main>
     <Hero />
     <RollBuilder />

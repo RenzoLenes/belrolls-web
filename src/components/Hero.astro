@@ -56,7 +56,7 @@ const freeFrom = storeSettings.freeShippingFrom;
   .hero {
     /* Tamaño del titular y ancho del rol: el rol crece con la pantalla sin empujar la línea de abajo fuera de vista. */
     --h1: clamp(40px, min(6.2vw, 11svh), 100px);
-    --roll: max(300px, min(46vw, 660px, calc(100svh - var(--header-h) - var(--h1) * 1.25 - 120px)));
+    --roll: max(300px, min(46vw, 660px, calc(100svh - var(--header-h) - var(--notice-h, 0px) - var(--h1) * 1.25 - 120px)));
     --pad-x: clamp(20px, 4.4vw, 72px);
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, var(--roll)) minmax(0, 1fr);

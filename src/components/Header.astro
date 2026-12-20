@@ -14,9 +14,10 @@ import logo from '../assets/logo-crema.png';
     <a href="#sabores">Sabores</a>
     <a href="#como-pedir">Cómo pedir</a>
   </nav>
-  <button type="button" class="cart" data-open-order aria-label="Ver tu pedido: 0 roles">
-    <span aria-hidden="true">Pedido</span>
-    <span class="count" aria-hidden="true" data-order-count>0</span>
+  <!-- El nombre accesible incluye lo que se ve («Pedido 0») y suma la unidad: «Pedido 0 roles». -->
+  <button type="button" class="cart" data-open-order>
+    <span>Pedido</span>
+    <span class="count" data-order-count>0</span><span class="sr-only" data-order-unit> roles</span>
   </button>
 </header>
 
@@ -26,11 +27,12 @@ import logo from '../assets/logo-crema.png';
 
   const button = document.querySelector<HTMLButtonElement>('[data-open-order]');
   const count = document.querySelector<HTMLElement>('[data-order-count]');
-  if (button && count) {
+  const unit = document.querySelector<HTMLElement>('[data-order-unit]');
+  if (button && count && unit) {
     const paint = () => {
       const n = rollCount(cartStore.get());
       count.textContent = String(n);
-      button.setAttribute('aria-label', `Ver tu pedido: ${n} ${n === 1 ? 'rol' : 'roles'}`);
+      unit.textContent = n === 1 ? ' rol' : ' roles';
     };
     paint();
     cartStore.subscribe(paint);
