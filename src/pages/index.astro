@@ -1,0 +1,19 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import logo from '../assets/logo-crema.png';
+---
+
+<Base title="Belrolls · Rolls de canela" description="Rolls de canela hechos a pedido. Arma el tuyo y pídelo por WhatsApp.">
+  <main>
+    <Image src={logo} alt="Belrolls" width={240} />
+  </main>
+</Base>
+<style>
+  main {
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    background: var(--guinda);
+  }
+</style>

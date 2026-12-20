@@ -1,0 +1,53 @@
+@import '@fontsource/bagel-fat-one/400.css';
+@import '@fontsource/borel/400.css';
+@import '@fontsource/figtree/400.css';
+@import '@fontsource/figtree/600.css';
+
+:root {
+  --guinda: #7b011a;
+  --crema: #f6f6cd;
+  --crema-oscuro: #eef1bc;
+  --rosado: #f5859b;
+  --celeste: #8ed0cf;
+  --amarillo: #fdd555;
+
+  --font-display: 'Bagel Fat One', system-ui, sans-serif;
+  --font-script: 'Borel', cursive;
+  --font-text: 'Figtree', system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--crema);
+  color: var(--guinda);
+  font-family: var(--font-text);
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid var(--guinda);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
