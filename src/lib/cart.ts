@@ -42,7 +42,8 @@ function parseSpec(v: unknown): RollSpec | null {
   const s = v as Record<string, unknown>;
   if (s.kind === 'flavor' && typeof s.flavorId === 'string') return { kind: 'flavor', flavorId: s.flavorId };
   if (s.kind === 'custom' && typeof s.coverId === 'string' && isStringArray(s.toppingIds)) {
-    return { kind: 'custom', coverId: s.coverId, toppingIds: s.toppingIds };
+    // Sin repetidos: un topping cuenta una sola vez.
+    return { kind: 'custom', coverId: s.coverId, toppingIds: [...new Set(s.toppingIds)] };
   }
   return null;
 }
@@ -82,6 +83,7 @@ export function restoreCart(raw: string | null, catalog: Catalog): { cart: Cart;
     if (!item || typeof item !== 'object') continue;
     const spec = parseSpec((item as Record<string, unknown>).spec);
     if (!spec) continue;
+    if (spec.kind === 'custom' && spec.toppingIds.length > catalog.maxToppings) continue;
     const bad = unavailableName(spec, catalog);
     if (bad) {
       if (!removed.includes(bad)) removed.push(bad);

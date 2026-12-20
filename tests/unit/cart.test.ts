@@ -82,3 +82,27 @@ describe('recuperación', () => {
     expect(low.cart[0].qty).toBe(1);
   });
 });
+
+describe('recuperación endurecida', () => {
+  const line = (toppingIds: string[]) => ({ key: 'k', qty: 1, spec: { kind: 'custom', coverId: 'nutella', toppingIds } });
+  it('quita toppings repetidos y junta la línea con su gemela', () => {
+    const raw = JSON.stringify([line(['fresas', 'fresas', 'pecanas']), line(['pecanas', 'fresas'])]);
+    const { cart } = restoreCart(raw, catalog);
+    expect(cart).toHaveLength(1);
+    expect(cart[0].spec).toEqual({ kind: 'custom', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] });
+    expect(cart[0].key).toBe(lineKey(custom(['fresas', 'pecanas'])));
+    expect(cart[0].qty).toBe(2);
+  });
+  it('descarta roles armados con más de 3 toppings distintos', () => {
+    const raw = JSON.stringify([line(['fresas', 'arandanos', 'pecanas', 'oreo']), line(['oreo'])]);
+    const { cart, removed } = restoreCart(raw, catalog);
+    expect(cart).toHaveLength(1);
+    expect(cart[0].spec).toEqual(custom(['oreo']));
+    expect(removed).toEqual([]);
+  });
+  it('cuatro repetidos de un mismo topping cuentan como uno', () => {
+    const { cart } = restoreCart(JSON.stringify([line(['oreo', 'oreo', 'oreo', 'oreo'])]), catalog);
+    expect(cart).toHaveLength(1);
+    expect(cart[0].spec).toEqual(custom(['oreo']));
+  });
+});
