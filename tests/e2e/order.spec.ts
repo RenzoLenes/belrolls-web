@@ -165,6 +165,23 @@ test('con la pestaña abierta desde antes, un día vencido no se envía', async 
   expect(decodedText(await waLink(page).getAttribute('href'))).toContain('Entrega: viernes 25 de diciembre');
 });
 
+test('si el día elegido vence con el panel cerrado, se avisa al volver a abrirlo', async ({ page }) => {
+  await seedCart(page, [line(nutella, 1)]);
+  let dialog = await openOrder(page);
+  await dialog.getByRole('radio', { name: 'miércoles 23 de diciembre' }).check();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  await page.clock.setFixedTime(LIMA_WEDNESDAY);
+  dialog = await openOrder(page);
+  await expect(dialog.getByText('Ese día ya no está disponible')).toBeVisible();
+  await expect(dialog.getByRole('radio', { name: 'miércoles 23 de diciembre' })).toHaveCount(0);
+  await expect(dialog.getByRole('radio', { name: 'viernes 25 de diciembre' })).toBeVisible();
+  await expect(dialog.getByRole('radio', { name: 'lunes 28 de diciembre' })).toBeVisible();
+  await expect(dialog.getByRole('radio', { name: 'miércoles 30 de diciembre' })).toBeVisible();
+  for (const radio of await dialog.getByRole('radio').all()) await expect(radio).not.toBeChecked();
+});
+
 test('con la cocina cerrada no hay botón y se lee cuándo reabre', async ({ page }) => {
   await withStoreData(page, (d) => {
     d.settings.seasons = [{ ordersFrom: '2027-01-04', deliverFrom: '2027-01-06', deliverTo: '2027-01-31' }];
@@ -187,6 +204,26 @@ test('con la cocina cerrada y sin fecha, se anuncian nuevas fechas', async ({ pa
   const dialog = await openOrder(page);
   await expect(dialog.getByText('Pronto anunciaremos nuevas fechas')).toBeVisible();
   await expect(waLink(page)).toHaveCount(0);
+});
+
+test('con la cocina cerrada y el pedido vacío, también se lee cuándo reabre', async ({ page }) => {
+  await withStoreData(page, (d) => {
+    d.settings.seasons = [{ ordersFrom: '2027-01-04', deliverFrom: '2027-01-06', deliverTo: '2027-01-31' }];
+  });
+  await page.goto('/');
+  const dialog = await openOrder(page);
+  await expect(dialog.getByText('Todavía no hay roles en tu pedido')).toBeVisible();
+  await expect(dialog.getByText('Volvemos a recibir pedidos el lunes 4 de enero.')).toBeVisible();
+});
+
+test('con la cocina cerrada sin fecha y el pedido vacío, se anuncian nuevas fechas', async ({ page }) => {
+  await withStoreData(page, (d) => {
+    d.settings.seasons = [];
+  });
+  await page.goto('/');
+  const dialog = await openOrder(page);
+  await expect(dialog.getByText('Todavía no hay roles en tu pedido')).toBeVisible();
+  await expect(dialog.getByText('Pronto anunciaremos nuevas fechas')).toBeVisible();
 });
 
 test('al recargar, el pedido sigue ahí con sus cambios', async ({ page }) => {

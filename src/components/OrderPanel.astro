@@ -36,11 +36,6 @@ import { storeSettings } from '../data/store-settings';
 
         <p class="total"><span>Total de los roles</span> <b data-total></b></p>
 
-        <div class="closed" data-closed hidden>
-          <p class="closed-title">La cocina está cerrada por ahora</p>
-          <p data-closed-text></p>
-        </div>
-
         <form class="form" data-form novalidate>
           <fieldset class="days" data-days-field>
             <legend>Día de entrega</legend>
@@ -59,6 +54,12 @@ import { storeSettings } from '../data/store-settings';
             <textarea name="giftNote" rows="2" maxlength="140" data-field="giftNote"></textarea>
           </label>
         </form>
+      </div>
+
+      <!-- Con o sin roles en el pedido, se lee cuándo reabre la cocina. -->
+      <div class="closed" data-closed hidden>
+        <p class="closed-title">La cocina está cerrada por ahora</p>
+        <p data-closed-text></p>
       </div>
     </div>
 
@@ -274,6 +275,7 @@ import { storeSettings } from '../data/store-settings';
   }
 
   .closed {
+    margin-top: 20px;
     padding: 18px 20px;
     border-radius: 18px;
     background: var(--guinda);

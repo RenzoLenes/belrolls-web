@@ -257,6 +257,8 @@ function initOrderPanel(dialog: HTMLDialogElement) {
     whatsapp.removeAttribute('aria-describedby');
   }
 
+  const STALE_TEXT = 'Ese día ya no está disponible. Elige otro día de entrega.';
+
   const missingText = (fields: Field[]) =>
     `${fields.length > 1 ? 'Faltan' : 'Falta'} ${joinY(fields.map((f) => FIELD_TEXT[f]))}.`;
 
@@ -271,7 +273,7 @@ function initOrderPanel(dialog: HTMLDialogElement) {
       return false;
     }
     if (stale) {
-      showError('Ese día ya no está disponible. Elige otro día de entrega.', ['date']);
+      showError(STALE_TEXT, ['date']);
       updateLink();
       radios()[0]?.focus();
       return false;
@@ -351,8 +353,10 @@ function initOrderPanel(dialog: HTMLDialogElement) {
   function open() {
     if (dialog.open) return;
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    refreshDates();
+    // Pestaña abierta desde antes: si el día elegido venció mientras el panel estaba cerrado, se avisa.
+    const stale = refreshDates();
     render();
+    if (stale) showError(STALE_TEXT, ['date']);
     dialog.showModal();
     document.documentElement.classList.add('order-open');
   }

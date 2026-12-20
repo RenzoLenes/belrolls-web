@@ -14,7 +14,9 @@ export interface OrderDetails {
 // Cualquier separador de línea o tabulador rompería el formato del mensaje: se vuelve un espacio.
 const LINE_BREAKS = /[\r\n\t\v\f\u0085\u2028\u2029]+/g;
 // Un sustituto UTF-16 suelto (mitad de un emoji) haría fallar encodeURIComponent: se quita.
-const LONE_SURROGATES = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+// Con la bandera u solo coinciden los sueltos (un par válido es un solo punto de código).
+// Sin lookbehind: Safari < 16.4 no lo entiende y tumbaría todo el módulo del pedido.
+const LONE_SURROGATES = /[\uD800-\uDFFF]/gu;
 
 const clean = (text: string): string => text.replace(LONE_SURROGATES, '').replace(LINE_BREAKS, ' ').trim();
 
