@@ -71,3 +71,9 @@ export function formatDeliveryDate(date: string): string {
   const { m, d } = parseDate(date);
   return `${WEEKDAYS[weekdayOf(date)]} ${d} de ${MONTHS[m - 1]}`;
 }
+
+// Días de entrega en orden de semana (lunes primero): «lunes, miércoles y viernes».
+export function formatWeekdays(days: number[]): string {
+  const names = [...new Set(days)].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => WEEKDAYS[d]);
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)}` : (names[0] ?? '');
+}

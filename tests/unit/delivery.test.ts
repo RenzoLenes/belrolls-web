@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deliveryOptions, formatDeliveryDate } from '../../src/lib/delivery';
+import { deliveryOptions, formatDeliveryDate, formatWeekdays } from '../../src/lib/delivery';
 import { storeSettings } from '../../src/data/store-settings';
 
 // Hora de Lima (UTC−5) a instante absoluto.
@@ -81,5 +81,18 @@ describe('formatDeliveryDate', () => {
   it('escribe día de semana, día y mes en español', () => {
     expect(formatDeliveryDate('2026-12-23')).toBe('miércoles 23 de diciembre');
     expect(formatDeliveryDate('2027-01-01')).toBe('viernes 1 de enero');
+  });
+});
+
+describe('formatWeekdays', () => {
+  it('lista los días de entrega en orden de semana, con «y» al final', () => {
+    expect(formatWeekdays([5, 1, 3])).toBe('lunes, miércoles y viernes');
+  });
+  it('uno o dos días', () => {
+    expect(formatWeekdays([6])).toBe('sábado');
+    expect(formatWeekdays([2, 4])).toBe('martes y jueves');
+  });
+  it('el domingo va al final de la semana', () => {
+    expect(formatWeekdays([0, 6])).toBe('sábado y domingo');
   });
 });

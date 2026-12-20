@@ -1,0 +1,145 @@
+---
+// «Cómo pedir»: calca la segunda franja de docs/referencias/27829210.jpg (titular escalonado
+// a la izquierda, texto y botón a la derecha, y abajo una fila con cifras grandes).
+import { storeSettings } from '../data/store-settings';
+import { formatWeekdays } from '../lib/delivery';
+
+const days = formatWeekdays(storeSettings.deliveryWeekdays);
+
+const steps = [
+  { title: 'Arma o elige', text: 'Arma tu rol con la cobertura y los toppings que quieras, o elige un sabor de la casa.' },
+  { title: 'Revisa tu pedido', text: 'Ajusta las cantidades, elige el día de entrega y deja tu nombre y distrito.' },
+  { title: 'Confirma por WhatsApp', text: 'El mensaje sale listo con todo tu pedido: lo envías y te confirmamos.' },
+];
+---
+
+<section id="como-pedir" class="how" aria-labelledby="how-title">
+  <h2 id="how-title" class="title">
+    <span>Pedir tu rol</span>
+    <span class="indent">es <em>así</em> de simple,</span>
+    <span>en tres pasos.</span>
+  </h2>
+
+  <div class="aside">
+    <p>Todo el pedido se arma aquí y se confirma por WhatsApp. Entregamos {days}, y desde {storeSettings.freeShippingFrom} roles el envío es gratis.</p>
+    <a class="button" href="#arma-tu-rol">Empieza a armar</a>
+  </div>
+
+  <ol class="steps">
+    {
+      steps.map((step, i) => (
+        <li>
+          <span class="number" aria-hidden="true">{i + 1}</span>
+          <h3>{step.title}</h3>
+          <p>{step.text}</p>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<style>
+  .how {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-areas:
+      'title aside'
+      'steps steps';
+    gap: clamp(36px, 6vw, 88px) clamp(24px, 6vw, 96px);
+    padding: clamp(64px, 9vw, 128px) clamp(20px, 4.4vw, 72px);
+    background: var(--crema);
+  }
+
+  .title {
+    grid-area: title;
+    margin: 0;
+    font: 400 clamp(40px, 5.4vw, 80px) / 1 var(--font-display);
+  }
+  .title span {
+    display: block;
+  }
+  .title .indent {
+    padding-left: 1.1em;
+  }
+  .title em {
+    font: 400 0.92em / 0.6 var(--font-script);
+    font-style: normal;
+  }
+
+  .aside {
+    grid-area: aside;
+    align-self: center;
+    max-width: 380px;
+  }
+  .aside p {
+    margin: 0 0 22px;
+    font-size: 16px;
+  }
+  .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 12px 26px;
+    border-radius: 6px;
+    background: var(--guinda);
+    color: var(--crema);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .steps {
+    grid-area: steps;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px clamp(24px, 4vw, 64px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .steps li {
+    padding-top: 22px;
+    border-top: 2px solid var(--guinda);
+  }
+  .number {
+    display: block;
+    font: 400 clamp(72px, 8vw, 120px) / 0.9 var(--font-display);
+  }
+  .steps h3 {
+    margin: 14px 0 6px;
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .steps p {
+    margin: 0;
+    max-width: 32ch;
+  }
+
+  @media (max-width: 760px) {
+    .how {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'title'
+        'aside'
+        'steps';
+    }
+    .steps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .steps li {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr);
+      column-gap: 16px;
+    }
+    .number {
+      grid-row: span 2;
+      font-size: 72px;
+      text-align: center;
+    }
+    .title .indent {
+      padding-left: 0.6em;
+    }
+    .steps h3 {
+      margin-top: 4px;
+    }
+  }
+</style>

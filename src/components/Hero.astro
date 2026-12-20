@@ -1,0 +1,220 @@
+---
+// Portada: calca la composición de docs/referencias/27829210.jpg. Titular a dos líneas
+// (Bagel Fat One con una palabra en Borel), el rol grande tapando el pie de la segunda línea,
+// texto con botón y enlace abajo a la izquierda, nota a mano a la derecha y la línea de entregas.
+import { Picture } from 'astro:assets';
+import heroRolls from '../assets/hero/hero-rolls.png';
+import { storeSettings } from '../data/store-settings';
+import { formatWeekdays } from '../lib/delivery';
+
+const days = formatWeekdays(storeSettings.deliveryWeekdays);
+const freeFrom = storeSettings.freeShippingFrom;
+---
+
+<section class="hero" data-hero aria-labelledby="hero-title">
+  <h1 id="hero-title" class="headline">
+    <span class="line one">Roles grandes, <em>suaves</em></span>{' '}
+    <span class="line two">y recién horneados</span>
+  </h1>
+
+  <div class="product">
+    <Picture
+      src={heroRolls}
+      alt="Dos roles de canela con frosting"
+      formats={['avif']}
+      fallbackFormat="webp"
+      widths={[360, 540, 720, 900, 1080, 1254]}
+      sizes="(min-width: 760px) min(48vw, 700px), 92vw"
+      loading="eager"
+      fetchpriority="high"
+    />
+  </div>
+
+  <div class="intro">
+    <p>Rolls de canela hechos a pedido. Arma el tuyo con cobertura y toppings, o elige un sabor de la casa.</p>
+    <div class="actions">
+      <a class="primary" href="#arma-tu-rol">Arma tu rol</a>
+      <a class="secondary" href="#sabores">Ver sabores</a>
+    </div>
+  </div>
+
+  <p class="signature">
+    <svg viewBox="0 0 90 80" aria-hidden="true" focusable="false">
+      <path d="M8 10c22-6 40 4 34 18-5 11-22 6-17-5 6-13 32-10 40 6 6 12 5 26-3 38" />
+      <path d="M52 58l10 11 9-14" />
+    </svg>
+    <span>hechos a mano</span>
+  </p>
+
+  <p class="info">
+    <span>Entregas {days}</span>
+    <span>Envío gratis desde {freeFrom} roles</span>
+  </p>
+</section>
+
+<style>
+  .hero {
+    /* Tamaño del titular y ancho del rol: el rol crece con la pantalla sin empujar la línea de abajo fuera de vista. */
+    --h1: clamp(40px, min(6.2vw, 11svh), 100px);
+    --roll: max(300px, min(46vw, 660px, calc(100svh - var(--header-h) - var(--h1) * 1.25 - 120px)));
+    --pad-x: clamp(20px, 4.4vw, 72px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--roll)) minmax(0, 1fr);
+    grid-template-areas:
+      'headline headline headline'
+      'intro product signature'
+      'info info info';
+    align-items: end;
+    column-gap: clamp(16px, 2.4vw, 40px);
+    padding: clamp(28px, 5svh, 64px) var(--pad-x) 0;
+    overflow: hidden;
+    background: var(--crema) url('../assets/roll-doodle.svg') 0 0 / 380px 380px repeat;
+  }
+
+  .headline {
+    grid-area: headline;
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    font: 400 var(--h1) / 1.02 var(--font-display);
+    letter-spacing: -0.01em;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .line {
+    display: block;
+  }
+  .headline em {
+    display: inline-block;
+    margin-left: 0.04em;
+    font: 400 0.98em / 0.6 var(--font-script);
+    font-style: normal;
+  }
+
+  .product {
+    grid-area: product;
+    position: relative;
+    z-index: 2;
+    align-self: start;
+    /* El rol sube hasta tapar el pie de la segunda línea sin impedir leerla
+       (el 8 % es el aire transparente sobre el rol en la imagen). */
+    margin-top: calc(var(--h1) * -0.36 - var(--roll) * 0.08);
+    pointer-events: none;
+  }
+  .product :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 26px 30px rgb(86 40 10 / 0.22));
+  }
+
+  .intro {
+    grid-area: intro;
+    position: relative;
+    z-index: 3;
+    max-width: 300px;
+    padding-bottom: clamp(24px, 5svh, 56px);
+  }
+  .intro p {
+    margin: 0 0 20px;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 22px;
+  }
+  .primary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 12px 26px;
+    border-radius: 6px;
+    background: var(--guinda);
+    color: var(--crema);
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.2s;
+  }
+  .primary:hover {
+    transform: translateY(-2px);
+  }
+  .secondary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--guinda);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+
+  .signature {
+    grid-area: signature;
+    position: relative;
+    z-index: 3;
+    justify-self: start;
+    margin: 0;
+    padding-bottom: clamp(36px, 8svh, 88px);
+    font: 400 clamp(22px, 2vw, 30px) / 1.2 var(--font-script);
+  }
+  .signature svg {
+    display: block;
+    width: clamp(56px, 5vw, 80px);
+    margin-bottom: 6px;
+    fill: none;
+    stroke: var(--guinda);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .info {
+    grid-area: info;
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 24px;
+    margin: 0;
+    padding: 14px 0 18px;
+    border-top: 2px solid var(--guinda);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 760px) {
+    .hero {
+      --h1: clamp(36px, 11.4vw, 60px);
+      --roll: min(92vw, 460px);
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'headline'
+        'product'
+        'intro'
+        'info';
+      padding-top: 32px;
+    }
+    .line {
+      display: inline;
+    }
+    .product {
+      width: var(--roll);
+      justify-self: center;
+    }
+    .intro {
+      max-width: none;
+      padding: 8px 0 24px;
+    }
+    .signature {
+      display: none;
+    }
+    .info {
+      flex-direction: column;
+    }
+  }
+</style>
