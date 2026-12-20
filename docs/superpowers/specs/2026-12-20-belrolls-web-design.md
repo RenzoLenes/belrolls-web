@@ -1,6 +1,6 @@
 # Belrolls: web para vender roles de canela
 
-Fecha: 2026-12-20. Estado: en revisión.
+Fecha: 2026-12-20. Estado: aprobada el 2026-12-20.
 
 ## 1. Objetivo
 
@@ -96,7 +96,7 @@ Sitio estático en **Astro con TypeScript**, sin servidor ni base de datos. Se e
 
 `roll-stage` no conoce precios ni pedido: solo recibe qué dibujar. Así se puede cambiar el menú sin tocar la animación. Los precios se manejan en céntimos enteros.
 
-Cambiar sabores o precios es editar `catalog.ts`. Si ella rota el menú cada semana, un panel sencillo sería la primera mejora posterior.
+Cambiar sabores o precios es editar `catalog.ts` y volver a publicar. Cada cobertura, topping y sabor lleva `available`: en falso, no aparece en la página. El panel para habilitar y deshabilitar queda para una segunda versión y escribirá esos mismos datos. Alojamiento previsto: Cloudflare Pages.
 
 ## 6. Imágenes
 
@@ -111,7 +111,7 @@ Ya existen y se reutilizan: rol base, frosting, Nutella, fresa y pecanas. Todo s
 
 ## 7. Casos límite y accesibilidad
 
-- **Cocina cerrada:** fuera de las fechas configuradas se puede mirar y armar, pero el pedido muestra cuándo reabre en vez del botón.
+- **Cocina cerrada:** cada temporada tiene fecha desde la que se aceptan pedidos, primera y última entrega. Sin días de entrega válidos se puede mirar y armar, pero el pedido muestra cuándo reabre en vez del botón. Se pueden excluir feriados.
 - **Imagen que no carga:** la opción sigue funcionando con su nombre y precio; la escena omite esa capa.
 - **WhatsApp no abre:** hay un botón para copiar el mensaje y se muestra el número.
 - **Movimiento reducido:** las capas aparecen sin animación.
@@ -131,7 +131,7 @@ La construcción avanza con valores de muestra, visibles como tales. **No se pub
 2. Qué coberturas y toppings ofrece de verdad, y si 3 toppings es un buen máximo.
 3. Lista de sabores de la casa con su precio.
 4. Con cuánta anticipación recibe pedidos (valor de muestra: 24 horas).
-5. Fechas en que la cocina está abierta (dato del post: 21 al 31 de diciembre).
+5. Fechas en que la cocina está abierta (dato del post: 21 al 31 de diciembre) y si entrega el viernes 25, Navidad.
 6. Logo original y fotos sin texto encima.
 7. Visto bueno de que el rol generado se parece al suyo.
 
