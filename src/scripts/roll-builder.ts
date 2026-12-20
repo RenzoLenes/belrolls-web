@@ -47,18 +47,25 @@ function initBuilder(root: HTMLElement) {
   };
 
   /* ---------- Carga diferida ---------- */
+  // Al acercarse la sección: rol base, coberturas y chorros. Las piezas de los toppings y
+  // sus muestras esperan a la primera cobertura elegida (llegan mientras cae el chorro),
+  // para no sumar su peso a la primera carga de la portada.
   let stage: RollStage | null = null;
+  let toppingArt = false;
   function activate() {
     if (stage) return stage;
     stage = createRollStage(svg, { reducedMotion: still });
     base.setAttribute('href', base.dataset.src!);
-    preloadImages([
-      ...covers.flatMap((c) => [c.layer, c.stream]),
-      ...toppings.flatMap((t) => t.pieces.map((p) => p.src)),
-    ]);
+    preloadImages(covers.flatMap((c) => [c.layer, c.stream]));
     paintSwatches();
     root.dataset.ready = 'true';
     return stage;
+  }
+  function loadToppingArt() {
+    if (toppingArt) return;
+    toppingArt = true;
+    preloadImages(toppings.flatMap((t) => t.pieces.map((p) => p.src)));
+    paintSwatches();
   }
   if ('IntersectionObserver' in window) {
     // Una pantalla de margen arriba y abajo: carga antes de que la sección se vea.
@@ -78,22 +85,30 @@ function initBuilder(root: HTMLElement) {
 
   /* ---------- Acciones ---------- */
   // Una animación a la vez, como en la prueba: mientras corre, las opciones esperan.
+  // Pase lo que pase dentro (también un error al pintar), busy vuelve a false.
   function locked(fn: (stage: RollStage) => Promise<void>) {
     if (state.busy) return;
-    const s = activate();
     state.busy = true;
-    render();
-    state.current = fn(s)
-      // Un fallo de la escena no debe dejar el armador bloqueado.
-      .catch((error: unknown) => console.error(error))
-      .finally(() => {
-        state.busy = false;
+    state.current = (async () => {
+      try {
         render();
-      });
+        await fn(activate());
+      } catch (error) {
+        console.error(error);
+      } finally {
+        state.busy = false;
+        try {
+          render();
+        } catch (error) {
+          console.error(error);
+        }
+      }
+    })();
   }
   const chooseCover = (c: Cover) =>
     locked(async (s) => {
       if (state.cover === c) return;
+      loadToppingArt();
       const hadTops = [...state.tops];
       state.cover = c;
       render();
@@ -104,6 +119,7 @@ function initBuilder(root: HTMLElement) {
     });
   const toggleTop = (t: Topping) =>
     locked(async (s) => {
+      if (!state.cover) return;
       if (state.tops.includes(t)) {
         state.tops = state.tops.filter((x) => x !== t);
         render();
@@ -140,6 +156,8 @@ function initBuilder(root: HTMLElement) {
   function go(step: number) {
     if (step === state.step) return;
     state.step = step;
+    // Las opciones que se van no se pueden tocar durante el fundido.
+    options.inert = true;
     title.classList.add('out');
     options.classList.add('out');
     setTimeout(
@@ -153,13 +171,15 @@ function initBuilder(root: HTMLElement) {
     render();
   }
 
-  function optionButton(item: Cover | Topping) {
+  // La acción queda fijada al crear el botón: no depende del paso en que se toque.
+  function optionButton<T extends Cover | Topping>(item: T, pick: (item: T) => void, kind: 'cover' | 'topping') {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'opt';
     b.dataset.id = item.id;
     const swatch = document.createElement('i');
     swatch.dataset.swatch = item.swatch;
+    swatch.dataset.kind = kind;
     const name = document.createElement('b');
     name.textContent = item.name;
     const price = document.createElement('small');
@@ -170,16 +190,16 @@ function initBuilder(root: HTMLElement) {
     b.append(swatch, text);
     b.addEventListener('click', () => {
       if (b.getAttribute('aria-disabled') === 'true') return;
-      if (state.step === 0) chooseCover(item as Cover);
-      else toggleTop(item as Topping);
+      pick(item);
     });
     return b;
   }
 
-  // Las muestras con foto se pintan recién al activar, para no pedir imágenes antes.
+  // Las muestras se pintan recién cuando su grupo de imágenes ya se puede pedir.
   function paintSwatches() {
     if (!stage) return;
     options.querySelectorAll<HTMLElement>('[data-swatch]').forEach((i) => {
+      if (i.dataset.kind === 'topping' && !toppingArt) return;
       i.style.background = i.dataset.swatch!;
     });
   }
@@ -197,13 +217,18 @@ function initBuilder(root: HTMLElement) {
     span.append(em, step.rest);
     title.replaceChildren(span);
     options.setAttribute('aria-label', step.group);
+    options.inert = false;
     if (state.step === 2) {
       const p = document.createElement('p');
       p.className = 'ready-text';
       p.textContent = `Lo horneamos a pedido y te lo llevamos ${deliveryDays()}.`;
       options.replaceChildren(p);
     } else {
-      options.replaceChildren(...(state.step === 0 ? covers : toppings).map(optionButton));
+      options.replaceChildren(
+        ...(state.step === 0
+          ? covers.map((c) => optionButton(c, chooseCover, 'cover'))
+          : toppings.map((t) => optionButton(t, toggleTop, 'topping'))),
+      );
       paintSwatches();
     }
     render();

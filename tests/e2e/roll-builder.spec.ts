@@ -138,8 +138,51 @@ test('las imágenes del armador se piden recién a una pantalla de distancia', a
   await page.waitForTimeout(400);
   expect(requested).toEqual([]);
 
+  // A una pantalla: rol base, coberturas y chorros; todavía ninguna pieza de topping.
   await page.evaluate((y) => scrollTo(0, y), top - 1.6 * vh);
+  await expect.poll(() => requested.some((u) => u.endsWith('/builder/base.webp'))).toBe(true);
   await expect.poll(() => requested.some((u) => u.endsWith('/builder/frosting.webp'))).toBe(true);
-  await expect.poll(() => requested.some((u) => u.endsWith('/builder/frosting-stream.webp'))).toBe(true);
+  await expect.poll(() => requested.some((u) => u.endsWith('/builder/maracumango-stream.webp'))).toBe(true);
+  await page.waitForLoadState('networkidle');
+  const isPiece = (u: string) => /\/builder\/(fresa|arandano|pecana|oreo)-\d+\.webp$/.test(u);
+  expect(requested.filter(isPiece)).toEqual([]);
+
+  // Al elegir la primera cobertura se piden las piezas (llegan mientras cae el chorro).
+  await page.locator('#arma-tu-rol').scrollIntoViewIfNeeded();
+  await option(page, 'Nutella').click();
   await expect.poll(() => requested.some((u) => u.endsWith('/builder/fresa-1.webp'))).toBe(true);
+  await expect.poll(() => requested.some((u) => u.endsWith('/builder/oreo-12.webp'))).toBe(true);
+});
+
+test('tocar una opción que se va durante el cambio de paso no traba el armador', async ({ page }) => {
+  const section = await openBuilder(page);
+  const price = section.locator('[data-price-text]');
+  await option(page, 'Nutella').click();
+  await expect(section).toHaveAttribute('data-busy', 'false');
+
+  // Paso a Toppings y, en el mismo instante, un toque a una cobertura que se está yendo.
+  await page.evaluate(() => {
+    const s = document.getElementById('arma-tu-rol')!;
+    const old = [...s.querySelectorAll<HTMLButtonElement>('.opt')].find((b) => b.textContent?.startsWith('Frosting'))!;
+    s.querySelector<HTMLButtonElement>('[data-cta]')!.click();
+    old.click();
+  });
+  await expect(price).toHaveText('S/ 14.00');
+  await option(page, 'Fresas').click();
+  await expect(price).toHaveText('S/ 17.00');
+
+  // Y al revés: vuelta a Cobertura con un toque a un topping que se está yendo.
+  await expect(section).toHaveAttribute('data-busy', 'false');
+  await page.evaluate(() => {
+    const s = document.getElementById('arma-tu-rol')!;
+    const old = [...s.querySelectorAll<HTMLButtonElement>('.opt')].find((b) => b.textContent?.startsWith('Oreo'))!;
+    [...s.querySelectorAll<HTMLButtonElement>('[data-steps] button')].find((b) => b.textContent === 'Cobertura')!.click();
+    old.click();
+  });
+  await expect(price).toHaveText('S/ 20.00');
+  await option(page, 'Maracumango').click();
+  await expect(price).toHaveText('S/ 21.00');
+  await expect(option(page, 'Maracumango')).toHaveAttribute('aria-pressed', 'true');
+  // Levantar, verter y volver a soltar fresas y oreo toma unos 6,5 s.
+  await expect(section).toHaveAttribute('data-busy', 'false', { timeout: 15_000 });
 });
