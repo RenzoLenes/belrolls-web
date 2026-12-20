@@ -1,5 +1,6 @@
-import { defineConfig } from 'vitest/config';
+import { getViteConfig } from 'astro/config';
 
-export default defineConfig({
+// getViteConfig deja compilar componentes .astro (Container API) dentro de Vitest.
+export default getViteConfig({
   test: { include: ['tests/unit/**/*.test.ts'] },
 });

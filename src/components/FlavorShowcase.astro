@@ -1,0 +1,509 @@
+---
+// Destacado de «Sabores de la casa»: calca docs/referencias/25939557.jpg. Un sabor a la vez
+// en grande sobre guinda, con su nombre gigante detrás, «Agregar» encima de la foto y abajo
+// una franja con la descripción, las flechas con el sabor anterior y el siguiente, y miniaturas.
+// Termina en un borde de frosting que cae sobre el menú. Lo mueve src/scripts/flavor-showcase.ts.
+import { Picture } from 'astro:assets';
+import { catalog as storeCatalog, type Catalog } from '../data/catalog';
+import { flavorImage } from '../lib/flavor-images';
+import { formatSoles } from '../lib/pricing';
+
+interface Props {
+  catalog?: Catalog;
+}
+
+const { catalog = storeCatalog } = Astro.props;
+const MAX_FEATURED = 5;
+// Lo no disponible se filtra al compilar: no llega a la página.
+const featured = catalog.flavors.filter((f) => f.available && f.featured).slice(0, MAX_FEATURED);
+const many = featured.length > 1;
+const first = featured[0];
+const last = featured[featured.length - 1];
+const second = featured[1];
+
+// Nombre gigante en una o dos líneas, cortado donde las dos queden más parejas.
+function nameLines(name: string): string[] {
+  const words = name.split(' ');
+  if (words.length === 1) return [name];
+  let best = [name];
+  let bestMax = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const lines = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+    const max = Math.max(...lines.map((l) => l.length));
+    if (max < bestMax) {
+      best = lines;
+      bestMax = max;
+    }
+  }
+  return best;
+}
+
+// Borde de frosting: un tramo de 480 × 80 que se repite a lo ancho sin estirarse.
+// Cada gota baja con un cuello angosto y termina en una bolita, como el glaseado al caer.
+const DRIP_W = 480;
+const DRIP_BASE = 12;
+const drips = [
+  { x: 30, n: 7, len: 38 },
+  { x: 92, n: 11, len: 64 },
+  { x: 168, n: 6, len: 32 },
+  { x: 226, n: 9, len: 50 },
+  { x: 300, n: 12, len: 72 },
+  { x: 372, n: 7, len: 36 },
+  { x: 430, n: 9, len: 46 },
+];
+const dripPath = (() => {
+  const y = DRIP_BASE;
+  let d = `M0 0H${DRIP_W}V${y}`;
+  for (const { x, n, len } of [...drips].reverse()) {
+    const b = n + 3; // radio de la bolita
+    const f = n + 4; // curva donde la gota nace del borde
+    const end = y + len - b;
+    d += `L${x + n + f} ${y}Q${x + n} ${y} ${x + n} ${y + f}L${x + n} ${end - b * 1.2}`;
+    d += `C${x + n} ${end - b * 0.6} ${x + b} ${end - b * 0.7} ${x + b} ${end}`;
+    d += `A${b} ${b} 0 0 1 ${x - b} ${end}`;
+    d += `C${x - b} ${end - b * 0.7} ${x - n} ${end - b * 0.6} ${x - n} ${end - b * 1.2}`;
+    d += `L${x - n} ${y + f}Q${x - n} ${y} ${x - n - f} ${y}`;
+  }
+  return `${d}L0 ${y}Z`;
+})();
+---
+
+<section id="sabores" class="showcase" aria-labelledby="showcase-title">
+  <div class="top">
+    <h2 id="showcase-title" class="title">Sabores <em>de la casa</em></h2>
+    <p class="note">Foto referencial</p>
+  </div>
+
+  {
+    first && (
+      <div
+        class="carousel"
+        role="region"
+        aria-roledescription="carrusel"
+        aria-label="Sabores destacados"
+        data-flavor-showcase
+        data-ready="false"
+      >
+        <div class="slides">
+          {featured.map((flavor, i) => {
+            const lines = nameLines(flavor.name);
+            const chars = Math.max(...lines.map((l) => l.length));
+            return (
+              <div
+                class="slide"
+                role="group"
+                aria-roledescription="sabor"
+                aria-label={`${flavor.name}, ${i + 1} de ${featured.length}`}
+                aria-hidden={i === 0 ? undefined : 'true'}
+                inert={i !== 0}
+                data-slide
+                data-flavor-id={flavor.id}
+                data-active={i === 0 ? '' : undefined}
+                style={`--chars: ${Math.max(chars, 6)}`}
+              >
+                <p class="giant" aria-hidden="true">
+                  {lines.map((line) => (
+                    <span>{line}</span>
+                  ))}
+                </p>
+                <div class="photo">
+                  <Picture
+                    src={flavorImage(flavor.image)}
+                    alt={`Rol de ${flavor.name.toLowerCase()}`}
+                    formats={['avif']}
+                    fallbackFormat="webp"
+                    widths={[320, 480, 640, 820]}
+                    sizes="(min-width: 760px) min(40vw, 560px), 76vw"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div class="buy">
+          <button type="button" class="add" data-add>
+            <span data-add-label>Agregar</span>
+            <span class="sr-only" data-add-name>{first.name} al pedido</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12" /></svg>
+          </button>
+          <button type="button" class="see-order" data-see-order hidden>Ver mi pedido</button>
+        </div>
+
+        <div class="bar">
+          <p class="desc" data-current-desc>{first.description}</p>
+
+          <div class="pager">
+            {many && (
+              <button type="button" class="arrow" aria-label="Sabor anterior" data-prev>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m6-6-6 6 6 6" /></svg>
+              </button>
+            )}
+            {many && (
+              <p class="side" aria-hidden="true" data-side="prev">
+                <span data-side-name>{last.name}</span>
+                <span data-side-price>{formatSoles(last.price)}</span>
+              </p>
+            )}
+            <p class="now" aria-live="polite" aria-atomic="true">
+              <span class="now-name" data-current-name>{first.name}</span>
+              <span class="now-price" data-current-price>{formatSoles(first.price)}</span>
+            </p>
+            {many && (
+              <p class="side" aria-hidden="true" data-side="next">
+                <span data-side-name>{second.name}</span>
+                <span data-side-price>{formatSoles(second.price)}</span>
+              </p>
+            )}
+            {many && (
+              <button type="button" class="arrow" aria-label="Sabor siguiente" data-next>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+              </button>
+            )}
+          </div>
+
+          {many && (
+            <div class="thumbs" role="group" aria-label="Elegir sabor">
+              {featured.map((flavor, i) => (
+                <button
+                  type="button"
+                  class="thumb"
+                  aria-label={`Ver ${flavor.name}`}
+                  aria-current={i === 0 ? 'true' : undefined}
+                  data-thumb={i}
+                >
+                  <Picture
+                    src={flavorImage(flavor.image)}
+                    alt=""
+                    formats={['avif']}
+                    fallbackFormat="webp"
+                    widths={[72, 144]}
+                    sizes="72px"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <p class="sr-only" role="status" data-status />
+      </div>
+    )
+  }
+
+  <svg class="drip" aria-hidden="true" focusable="false">
+    <defs>
+      <pattern id="fs-drip" width="480" height="80" patternUnits="userSpaceOnUse">
+        <path d={dripPath} fill="var(--guinda)"></path>
+      </pattern>
+    </defs>
+    <rect width="100%" height="80" fill="url(#fs-drip)"></rect>
+  </svg>
+</section>
+
+<script>
+  import '../scripts/flavor-showcase';
+</script>
+
+<style>
+  .showcase {
+    --pad-x: clamp(20px, 4.4vw, 72px);
+    --ink: var(--crema);
+    position: relative;
+    z-index: 1;
+    padding: clamp(28px, 4svh, 48px) var(--pad-x) clamp(20px, 3svh, 36px);
+    background: radial-gradient(ellipse 70% 60% at 50% 42%, #930b29, var(--guinda) 70%);
+    color: var(--ink);
+  }
+
+  .top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .title {
+    margin: 0;
+    font: 400 clamp(22px, 2vw, 30px) / 1.1 var(--font-display);
+    color: var(--crema);
+  }
+  .title em {
+    font: 400 0.9em / 1 var(--font-script);
+    font-style: normal;
+    color: var(--rosado);
+  }
+  .note {
+    margin: 0;
+    font-size: 13px;
+    opacity: 0.85;
+  }
+
+  .carousel {
+    display: grid;
+    grid-template-areas: 'stage' 'bar';
+  }
+
+  /* Los sabores se apilan en la misma celda; solo uno se ve. */
+  .slides {
+    grid-area: stage;
+    display: grid;
+  }
+  .slide {
+    grid-area: 1 / 1;
+    display: grid;
+    place-items: center;
+    container-type: inline-size;
+    /* Tamaño del nombre gigante: llena el ancho según su línea más larga. */
+    --fs: min(calc(96cqi / (var(--chars) * 0.74)), 230px);
+    min-height: clamp(380px, 62svh, 600px);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.35s ease,
+      visibility 0s 0.35s;
+  }
+  .slide[data-active] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.35s ease;
+  }
+
+  .giant {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    color: var(--rosado);
+    font: 400 var(--fs) / 0.9 var(--font-display);
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .photo {
+    grid-area: 1 / 1;
+    position: relative;
+    width: min(76cqi, 520px);
+    transform: translateY(6%) scale(0.96);
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .slide[data-active] .photo {
+    transform: translateY(6%);
+  }
+  .photo :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 28px 30px rgb(30 0 6 / 0.45));
+  }
+
+  .buy {
+    grid-area: stage;
+    z-index: 2;
+    align-self: end;
+    justify-self: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: clamp(16px, 4svh, 40px);
+  }
+  .add {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 8px 10px 8px 24px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--amarillo);
+    color: var(--guinda);
+    font: 600 16px / 1 var(--font-text);
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgb(30 0 6 / 0.35);
+    transition: transform 0.2s;
+  }
+  .add:hover {
+    transform: translateY(-2px);
+  }
+  .add svg {
+    width: 32px;
+    height: 32px;
+    padding: 7px;
+    border-radius: 50%;
+    background: var(--guinda);
+    fill: none;
+    stroke: var(--amarillo);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+  }
+  .add:focus-visible,
+  .see-order:focus-visible,
+  .arrow:focus-visible,
+  .thumb:focus-visible {
+    outline-color: var(--crema);
+  }
+  .see-order {
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 0;
+    background: none;
+    color: var(--crema);
+    font: 600 15px / 1 var(--font-text);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+    cursor: pointer;
+  }
+
+  .bar {
+    grid-area: bar;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 16px 32px;
+    padding: 18px 0 8px;
+  }
+  .desc {
+    max-width: 300px;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .pager {
+    display: flex;
+    align-items: center;
+    gap: clamp(12px, 1.6vw, 22px);
+  }
+  .arrow {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border: 0;
+    border-radius: 10px;
+    background: var(--rosado);
+    color: var(--guinda);
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .arrow:hover {
+    transform: scale(1.06);
+  }
+  .arrow svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .side,
+  .now {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin: 0;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .side {
+    width: 9.5em;
+    overflow: hidden;
+    font-size: 14px;
+    opacity: 0.72;
+    mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+  }
+  .side span:last-child {
+    font-weight: 600;
+  }
+  .now {
+    min-width: 9em;
+  }
+  .now-name {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .now-price {
+    font: 400 22px / 1.1 var(--font-display);
+    color: var(--amarillo);
+  }
+
+  .thumbs {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .thumb {
+    width: 60px;
+    height: 60px;
+    padding: 4px;
+    border: 0;
+    border-radius: 10px;
+    background: rgb(246 246 205 / 0.12);
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+  .thumb[aria-current='true'] {
+    background: var(--rosado);
+  }
+  .thumb :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .drip {
+    position: absolute;
+    top: calc(100% - 1px);
+    left: 0;
+    width: 100%;
+    height: 80px;
+    pointer-events: none;
+  }
+
+  @media (max-width: 760px) {
+    /* En celular el nombre va arriba y la foto tapa su mitad de abajo. */
+    .slide {
+      --fs: min(calc(98cqi / (var(--chars) * 0.72)), 27cqi);
+      align-content: start;
+      min-height: 0;
+      padding: 28px 0 44px;
+    }
+    .giant {
+      align-self: start;
+    }
+    .photo {
+      grid-area: 2 / 1;
+      width: min(80cqi, 420px);
+      /* La foto trae aire transparente arriba (~10 % de su ancho): se descuenta. */
+      margin-top: calc(var(--fs) * -0.55 - 8cqi);
+    }
+    .bar {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      padding-top: 8px;
+    }
+    .pager {
+      order: -1;
+    }
+    .side,
+    .thumbs {
+      display: none;
+    }
+    .desc {
+      text-align: center;
+    }
+  }
+</style>

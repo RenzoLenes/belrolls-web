@@ -1,0 +1,276 @@
+---
+// Menú de «Sabores de la casa»: calca la franja «Find your perfect cookie» de
+// docs/referencias/27851800.jpg. Titular grande a la izquierda y, debajo, cada sabor
+// disponible sobre una forma ondulada de su color, con el precio y el nombre en una píldora.
+// El «+» lo atiende src/scripts/flavor-showcase.ts.
+import { Picture } from 'astro:assets';
+import { catalog as storeCatalog, type Catalog, type Flavor } from '../data/catalog';
+import { flavorImage } from '../lib/flavor-images';
+import { formatSoles } from '../lib/pricing';
+
+interface Props {
+  catalog?: Catalog;
+}
+
+const { catalog = storeCatalog } = Astro.props;
+// Lo no disponible se filtra al compilar: no llega a la página.
+const flavors = catalog.flavors.filter((f) => f.available);
+
+// Formas en un lienzo de 200 × 200: un contorno polar con ondas.
+function outline(rx: number, ry: number, waves: number, amp: number, square = 0): string {
+  const steps = 180;
+  const points: string[] = [];
+  for (let i = 0; i < steps; i++) {
+    const t = (i / steps) * Math.PI * 2;
+    const c = Math.cos(t);
+    const s = Math.sin(t);
+    // square > 0 acerca el contorno a un cuadrado redondeado.
+    const p = 2 + square;
+    const base = square ? Math.pow(Math.pow(Math.abs(c), p) + Math.pow(Math.abs(s), p), -1 / p) : 1;
+    const r = base * (1 - amp * Math.cos(waves * t));
+    points.push(`${(100 + rx * r * c).toFixed(1)} ${(100 + ry * r * s).toFixed(1)}`);
+  }
+  return `M${points.join('L')}Z`;
+}
+
+const SHAPES: Record<Flavor['shape'], string> = {
+  flower: outline(84, 84, 8, 0.07, 2),
+  oval: outline(76, 96, 0, 0),
+  wave: outline(97, 80, 6, 0.06),
+};
+---
+
+<section id="menu" class="menu" aria-labelledby="menu-title" data-flavor-menu>
+  <div class="head">
+    <h2 id="menu-title" class="title"><span>Encuentra tu</span> <span>rol <em>favorito</em></span></h2>
+    <div class="aside">
+      <p class="note">Fotos referenciales: cada rol se hornea a mano.</p>
+      <p class="added">
+        <span role="status" data-menu-status></span>
+        <button type="button" class="see-order" data-see-order hidden>Ver mi pedido</button>
+      </p>
+    </div>
+  </div>
+
+  <ul class="items">
+    {
+      flavors.map((flavor) => (
+        <li class={`item ${flavor.shape}`} data-menu-item data-flavor-id={flavor.id}>
+          <svg class="shape" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+            <path d={SHAPES[flavor.shape]} fill={flavor.color} />
+          </svg>
+          <button type="button" class="plus" aria-label={`Agregar ${flavor.name} al pedido`} data-menu-add={flavor.id}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path class="cross" d="M12 5v14M5 12h14" />
+              <path class="check" d="m5 12.5 4.5 4.5L19 7.5" />
+            </svg>
+          </button>
+          <div class="photo">
+            <Picture
+              src={flavorImage(flavor.image)}
+              alt={`Rol de ${flavor.name.toLowerCase()}`}
+              formats={['avif']}
+              fallbackFormat="webp"
+              widths={[180, 270, 360, 440]}
+              sizes="(min-width: 760px) 190px, 34vw"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <p class="price">{formatSoles(flavor.price)}</p>
+          <h3 class="name">{flavor.name}</h3>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<script>
+  import '../scripts/flavor-showcase';
+</script>
+
+<style>
+  .menu {
+    --pad-x: clamp(20px, 4.4vw, 72px);
+    /* Aire arriba para el borde de frosting que cae del destacado. */
+    padding: calc(80px + clamp(24px, 4vw, 56px)) var(--pad-x) clamp(56px, 8vw, 112px);
+    background: var(--crema);
+    color: var(--guinda);
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 32px;
+    margin-bottom: clamp(32px, 4vw, 56px);
+  }
+  .title {
+    margin: 0;
+    font: 400 clamp(34px, 4.4vw, 64px) / 1 var(--font-display);
+    text-transform: uppercase;
+  }
+  .title span {
+    display: block;
+  }
+  .title em {
+    font: 400 0.82em / 1 var(--font-script);
+    font-style: normal;
+    text-transform: none;
+  }
+  .aside {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    max-width: 300px;
+    text-align: right;
+  }
+  .note {
+    margin: 0;
+    font-size: 14px;
+  }
+  .added {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px 12px;
+    min-height: 44px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .see-order {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--guinda);
+    font: 600 15px / 1 var(--font-text);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+    cursor: pointer;
+  }
+
+  .items {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: clamp(48px, 5vw, 64px) clamp(14px, 2.2vw, 32px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .item {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    justify-items: center;
+    --size: clamp(150px, 43vw, 232px);
+    width: var(--size);
+    min-width: 0;
+    aspect-ratio: 1;
+    padding: calc(var(--size) * 0.12) calc(var(--size) * 0.1) 0;
+  }
+  .shape {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .item:hover .shape {
+    transform: rotate(-4deg) scale(1.03);
+  }
+  .photo {
+    width: 84%;
+    align-self: center;
+  }
+  .photo :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 12px 12px rgb(60 10 0 / 0.28));
+  }
+  .price {
+    margin: 0 0 22px;
+    font: 400 clamp(18px, 1.7vw, 22px) / 1 var(--font-display);
+    white-space: nowrap;
+    color: var(--guinda);
+  }
+  .name {
+    position: absolute;
+    bottom: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--guinda);
+    color: var(--crema);
+    font: 600 14px / 1.15 var(--font-text);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .plus {
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-left: -22px;
+    border: 3px solid var(--crema);
+    border-radius: 50%;
+    background: var(--guinda);
+    color: var(--crema);
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .plus:hover {
+    transform: scale(1.08);
+  }
+  .plus svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .plus .check,
+  .plus[data-added] .cross {
+    display: none;
+  }
+  .plus[data-added] .check {
+    display: inline;
+  }
+
+  @media (max-width: 760px) {
+    .head {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .aside {
+      align-items: flex-start;
+      text-align: left;
+    }
+    .added {
+      justify-content: flex-start;
+    }
+    .name {
+      font-size: 13px;
+      padding: 6px 11px;
+    }
+  }
+</style>
