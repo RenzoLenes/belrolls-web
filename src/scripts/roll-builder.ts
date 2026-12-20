@@ -4,7 +4,7 @@ import { formatSoles, unitPrice } from '../lib/pricing';
 import { createRollStage, preloadImages, type RollStage } from '../lib/roll-stage';
 import { readStoreData } from './store-data';
 
-// Lógica de «Arma tu rol» (porte de prueba/app.js): pasos, opciones, precio y escena.
+// Lógica de «Arma tu rol» (porte de la prueba aprobada, commit 3758af9): pasos, opciones, precio y escena.
 const root = document.querySelector<HTMLElement>('[data-builder]');
 if (root) initBuilder(root);
 

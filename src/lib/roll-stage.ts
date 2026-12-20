@@ -1,6 +1,6 @@
 import type { Cover, Topping } from '../data/catalog';
 
-// Escena del armador (porte de prueba/app.js). Cada cobertura es una capa que se revela
+// Escena del armador (porte de la prueba aprobada, commit 3758af9). Cada cobertura es una capa que se revela
 // con una máscara líquida bajo un chorro; cada topping es un grupo de piezas que caen una
 // por una. No sabe de precios ni de pedido: solo dibuja lo que le piden.
 export interface RollStage {
