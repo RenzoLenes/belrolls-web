@@ -2,6 +2,8 @@
 // «Arma tu rol»: porte de la prueba aprobada (prueba/). Las opciones, el precio y la escena
 // los arma src/scripts/roll-builder.ts con los datos de #store-data; las imágenes se piden
 // recién cuando la sección está a una pantalla de distancia.
+import { catalog } from '../data/catalog';
+import { formatSoles } from '../lib/pricing';
 ---
 
 <section id="arma-tu-rol" class="builder" aria-label="Arma tu rol" data-builder data-busy="false" data-ready="false">
@@ -54,7 +56,7 @@
 
     <div class="bill">
       <p class="price">
-        <span class="sr-only" aria-live="polite" data-price-text>S/ 12.00</span>
+        <span class="sr-only" aria-live="polite" data-price-text>{formatSoles(catalog.baseRollPrice)}</span>
         <span class="digits" aria-hidden="true" data-price></span>
       </p>
       <button type="button" class="cta" data-cta disabled>Elige una cobertura</button>

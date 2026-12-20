@@ -48,7 +48,7 @@ describe('pnpm check:launch', () => {
       'Logo original y fotos sin texto encima',
       'el rol generado se parece al suyo',
       '«hechos a mano»',
-      'Rolls de canela hechos a pedido.',
+      'Roles de canela hechos a pedido.',
       'Arma o elige',
       'Revisa tu pedido',
       'Confirma por WhatsApp',
