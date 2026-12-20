@@ -1,0 +1,13 @@
+Use your built-in image_gen tool. You are producing aligned layers for an interactive "build your cinnamon roll" web page. Reference photos (attached): ref/bandeja.png = the real, unglazed rolls this bakery sells (ignore the cartoon elves and text). ref/nutella.png = how its chocolate-hazelnut covering really looks.
+
+Make 3 images, one at a time, square, the highest resolution the tool gives, real alpha transparent background, no shadow on the floor, no plate, no paper, no text, no props:
+
+1. gen/base.png — ONE single unglazed cinnamon roll, photorealistic studio product photo. Same kind of roll as in bandeja.png: tall, domed, big soft golden-cream dough body, dark cinnamon spiral rising toward the center. Camera 35-40 degrees above, like the reference, so both the spiral top and the side of the body are visible. Soft key light from upper left. The roll is centered, fills about 72% of the canvas width, with empty room above it. Do not over-beautify: it should look like this bakery's roll, handmade.
+
+2. gen/frosting.png — EDIT of image 1: exactly the same roll, same position, size, angle, light and silhouette; the only change is thick glossy ivory cream-cheese frosting poured over the center, covering most of the top, with 5-6 uneven drips running down the side to different lengths. The spiral relief is still readable under it. Drips must stay inside the roll silhouette as much as possible.
+
+3. gen/nutella.png — EDIT of image 1 (not of image 2): same rules, with glossy chocolate-hazelnut spread like in nutella.png, with its own uneven drips.
+
+Alignment is the critical requirement: when 2 and 3 are overlaid on 1 the dough must not move. After generating, measure it: compare alpha bounding boxes and the uncovered dough. If they differ by more than about 1%, regenerate that edit; at most 2 retries per image. If a small scale/offset remains, do not hide it, report it.
+
+Save the originals as delivered in gen/. Look at every image before finishing. Do not create other files or code in this folder. Report: final paths, pixel sizes, whether alpha is real, bounding boxes, and anything that looks wrong.

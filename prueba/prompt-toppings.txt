@@ -1,0 +1,6 @@
+Use your built-in image_gen tool. You are producing topping sprites that will fall one by one onto a cinnamon roll on a web page. Photorealistic studio food photography, camera 35-40 degrees above, soft key light from upper left, real alpha transparent background, no shadows on the floor, no text, no props.
+
+1. gen/fresas.png — a 3x2 grid of 6 separate fresh strawberry pieces: halves and quarters, cut side and skin side, all different, different rotations, juicy, natural. Wide empty gaps between pieces; nothing touches another piece or the canvas edge.
+2. gen/pecanas.png — a 4x3 grid of 12 separate pecan pieces: some whole halves, mostly broken chunks and small crumbs, toasted, all different, different rotations. Same wide gaps.
+
+Highest resolution the tool gives. Look at each image before finishing; regenerate (at most 2 retries each) if pieces touch, if the alpha is fake, or if they look plastic. Save only those two files, no code or other files in this folder. Report final paths, pixel sizes, whether alpha is real, and anything that looks wrong.
