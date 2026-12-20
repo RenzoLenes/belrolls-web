@@ -1,0 +1,46 @@
+import type { Catalog } from '../data/catalog';
+import type { StoreSettings } from '../data/store-settings';
+import type { Cart, RollSpec } from './cart';
+
+export function formatSoles(cents: number): string {
+  return `S/ ${(cents / 100).toFixed(2)}`;
+}
+
+function find<T extends { id: string }>(list: T[], id: string, what: string): T {
+  const item = list.find((x) => x.id === id);
+  if (!item) throw new Error(`Producto desconocido (${what}): ${id}`);
+  return item;
+}
+
+export function unitPrice(spec: RollSpec, catalog: Catalog): number {
+  if (spec.kind === 'flavor') return find(catalog.flavors, spec.flavorId, 'sabor').price;
+  const cover = find(catalog.covers, spec.coverId, 'cobertura');
+  return spec.toppingIds.reduce(
+    (sum, id) => sum + find(catalog.toppings, id, 'topping').price,
+    catalog.baseRollPrice + cover.price,
+  );
+}
+
+export function cartTotal(cart: Cart, catalog: Catalog): number {
+  return cart.reduce((sum, line) => sum + unitPrice(line.spec, catalog) * line.qty, 0);
+}
+
+export function rollCount(cart: Cart): number {
+  return cart.reduce((sum, line) => sum + line.qty, 0);
+}
+
+export function rollsUntilFreeShipping(cart: Cart, settings: StoreSettings): number {
+  return Math.max(0, settings.freeShippingFrom - rollCount(cart));
+}
+
+export function describeRoll(spec: RollSpec, catalog: Catalog): string {
+  if (spec.kind === 'flavor') return find(catalog.flavors, spec.flavorId, 'sabor').name;
+  const cover = find(catalog.covers, spec.coverId, 'cobertura');
+  // Orden del catálogo, sin importar el orden elegido.
+  const names = catalog.toppings
+    .filter((t) => spec.toppingIds.includes(t.id))
+    .map((t) => t.name.toLowerCase());
+  if (names.length === 0) return `Rol armado: ${cover.name}`;
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+  return `Rol armado: ${cover.name} con ${list}`;
+}

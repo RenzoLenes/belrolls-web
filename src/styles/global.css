@@ -1,0 +1,77 @@
+/* Solo el subconjunto latino: cubre el español (tildes, ñ, ¡, ¿, «»). Los demás subconjuntos
+   se incrustaban en el CSS como base64 y lo triplicaban. */
+@import '@fontsource/bagel-fat-one/latin-400.css';
+@import '@fontsource/borel/latin-400.css';
+@import '@fontsource/figtree/latin-400.css';
+@import '@fontsource/figtree/latin-600.css';
+
+:root {
+  --guinda: #7b011a;
+  --crema: #f6f6cd;
+  --crema-oscuro: #eef1bc;
+  --rosado: #f5859b;
+  --celeste: #8ed0cf;
+  --amarillo: #fdd555;
+
+  --font-display: 'Bagel Fat One', system-ui, sans-serif;
+  --font-script: 'Borel', cursive;
+  --font-text: 'Figtree', system-ui, sans-serif;
+
+  --header-h: 64px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* Los enlaces a secciones no quedan tapados por el encabezado fijo. */
+  scroll-padding-top: var(--header-h);
+}
+
+/* Con el pedido abierto, la página de atrás no se desplaza. */
+html.order-open {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  background: var(--crema);
+  color: var(--guinda);
+  font-family: var(--font-text);
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid var(--guinda);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Solo para lectores de pantalla. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -1,0 +1,78 @@
+---
+// Pie: logo, Instagram, WhatsApp y días de entrega. Franja guinda, como la barra oscura
+// con la que cierra la referencia 27829210.
+import { Image } from 'astro:assets';
+import logo from '../assets/logo-crema.png';
+import { storeSettings } from '../data/store-settings';
+import { formatWeekdays } from '../lib/delivery';
+
+const days = formatWeekdays(storeSettings.deliveryWeekdays);
+const phone = storeSettings.whatsapp;
+// 51914907495 → +51 914 907 495
+const phoneLabel = `+${phone.slice(0, 2)} ${phone.slice(2, 5)} ${phone.slice(5, 8)} ${phone.slice(8)}`;
+---
+
+<footer class="footer">
+  <Image class="logo" src={logo} alt="Belrolls" width={200} />
+  <ul class="contact">
+    <li>
+      <a href="https://www.instagram.com/belrolls/" rel="noopener">Instagram <span>@belrolls</span></a>
+    </li>
+    <li>
+      <a href={`https://wa.me/${phone}`} rel="noopener">WhatsApp <span>{phoneLabel}</span></a>
+    </li>
+    <li>
+      <p>Entregas <span>{days}</span></p>
+    </li>
+  </ul>
+</footer>
+
+<style>
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px 48px;
+    padding: clamp(40px, 5vw, 64px) clamp(20px, 4.4vw, 72px);
+    background: var(--guinda);
+    color: var(--crema);
+  }
+  .footer :focus-visible {
+    outline-color: var(--crema);
+  }
+  .logo {
+    width: clamp(150px, 14vw, 200px);
+    height: auto;
+  }
+  .contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px clamp(28px, 4vw, 64px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .contact a,
+  .contact p {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .contact span {
+    font-weight: 400;
+  }
+  .contact a:hover span {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  @media (max-width: 760px) {
+    .contact {
+      flex-direction: column;
+    }
+  }
+</style>

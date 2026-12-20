@@ -1,0 +1,37 @@
+---
+// Aviso de datos de muestra (spec §9). Se muestra una sola vez, bajo el encabezado, mientras el
+// catálogo o los ajustes tengan isSample: true. Al poner ambos en false desaparece solo.
+import { catalog } from '../data/catalog';
+import { storeSettings } from '../data/store-settings';
+
+const show = catalog.isSample || storeSettings.isSample;
+---
+
+{
+  show && (
+    <p class="sample-notice" data-sample-notice>
+      <strong>Precios de muestra:</strong> la carta final está por confirmarse.
+    </p>
+  )
+}
+
+<style>
+  /* La portada descuenta esta altura para que la línea de entregas siga a la vista. */
+  :global(:root:has(.sample-notice)) {
+    --notice-h: 34px;
+  }
+  .sample-notice {
+    min-height: var(--notice-h);
+    margin: 0;
+    padding: 8px 20px;
+    background: var(--crema-oscuro);
+    color: var(--guinda);
+    font-size: 13px;
+    line-height: 1.3;
+    text-align: center;
+    border-bottom: 1px solid rgb(123 1 26 / 0.18);
+  }
+  .sample-notice strong {
+    font-weight: 600;
+  }
+</style>

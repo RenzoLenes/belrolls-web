@@ -1,0 +1,110 @@
+---
+// Encabezado fijo: logo, enlaces a las secciones y botón del pedido con la cantidad de roles.
+// El botón emite «belrolls:open-order» en window; OrderPanel lo escucha y se abre.
+import { Image } from 'astro:assets';
+import logo from '../assets/logo-crema.png';
+---
+
+<header class="site-header" data-site-header>
+  <a class="brand" href="#">
+    <Image src={logo} alt="Belrolls, ir al inicio" width={132} />
+  </a>
+  <nav class="links" aria-label="Secciones">
+    <a href="#arma-tu-rol">Arma tu rol</a>
+    <a href="#sabores">Sabores</a>
+    <a href="#como-pedir">Cómo pedir</a>
+  </nav>
+  <!-- El nombre accesible incluye lo que se ve («Pedido 0») y suma la unidad: «Pedido 0 roles». -->
+  <button type="button" class="cart" data-open-order>
+    <span>Pedido</span>
+    <span class="count" data-order-count>0</span><span class="sr-only" data-order-unit> roles</span>
+  </button>
+</header>
+
+<script>
+  import { cartStore } from '../lib/cart-store';
+  import { rollCount } from '../lib/pricing';
+
+  const button = document.querySelector<HTMLButtonElement>('[data-open-order]');
+  const count = document.querySelector<HTMLElement>('[data-order-count]');
+  const unit = document.querySelector<HTMLElement>('[data-order-unit]');
+  if (button && count && unit) {
+    const paint = () => {
+      const n = rollCount(cartStore.get());
+      count.textContent = String(n);
+      unit.textContent = n === 1 ? ' rol' : ' roles';
+    };
+    paint();
+    cartStore.subscribe(paint);
+    button.addEventListener('click', () => window.dispatchEvent(new Event('belrolls:open-order')));
+  }
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding: 0 clamp(20px, 4.4vw, 72px);
+    background: var(--guinda);
+    color: var(--crema);
+  }
+  .brand {
+    display: block;
+    line-height: 0;
+    margin-right: auto;
+  }
+  .brand img {
+    width: 132px;
+    height: auto;
+  }
+  .links {
+    display: flex;
+    gap: 26px;
+  }
+  .links a {
+    color: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    text-underline-offset: 5px;
+  }
+  .links a:hover {
+    text-decoration: underline;
+  }
+  .site-header :focus-visible {
+    outline-color: var(--crema);
+  }
+  .cart {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 6px 6px 18px;
+    border: 0;
+    border-radius: 40px;
+    background: var(--crema);
+    color: var(--guinda);
+    font: 600 15px / 1 var(--font-text);
+    cursor: pointer;
+  }
+  .count {
+    display: grid;
+    place-items: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 16px;
+    background: var(--guinda);
+    color: var(--crema);
+  }
+  @media (max-width: 760px) {
+    .links {
+      display: none;
+    }
+  }
+</style>
