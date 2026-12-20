@@ -64,6 +64,8 @@ const piece = (name: string, n: number, x: number, y: number, s: number, r: numb
 });
 const fresa = (n: number, x: number, y: number, s: number, r: number) => piece('fresa', n, x, y, s, r);
 const pecana = (n: number, x: number, y: number, s: number, r: number) => piece('pecana', n, x, y, s, r);
+const arandano = (n: number, x: number, y: number, s: number, r: number) => piece('arandano', n, x, y, s, r);
+const oreo = (n: number, x: number, y: number, s: number, r: number) => piece('oreo', n, x, y, s, r);
 
 // Datos de muestra: reemplazar por los reales antes de publicar.
 export const catalog: Catalog = {
@@ -110,17 +112,23 @@ export const catalog: Catalog = {
       ],
     },
     {
-      // Colores provisionales hasta la Tarea 5.
       id: 'manjar',
       name: 'Manjar',
       price: 200,
       available: true,
       layer: '/builder/manjar.webp',
       stream: '/builder/manjar-stream.webp',
-      swatch: 'radial-gradient(circle at 35% 30%,#e0a867,#b9772f 55%,#8a5420)',
+      swatch: 'radial-gradient(circle at 35% 30%,#dfa763,#b56713 55%,#8a4a0b)',
       seed: 5.2,
-      colors: { base: '#b9772f', dark: '#8a5420', light: '#e0a867' },
-      drips: [],
+      colors: { base: '#b56713', dark: '#8a4a0b', light: '#dfa763' },
+      drips: [
+        { x: 165, y: 612, len: 88, w: 58, delay: 750, time: 900 },
+        { x: 277, y: 650, len: 88, w: 58, delay: 1120, time: 1130 },
+        { x: 400, y: 730, len: 92, w: 58, delay: 790, time: 1150 },
+        { x: 585, y: 667, len: 88, w: 58, delay: 1160, time: 1090 },
+        { x: 717, y: 667, len: 88, w: 58, delay: 830, time: 1150 },
+        { x: 810, y: 562, len: 88, w: 58, delay: 1200, time: 1050 },
+      ],
     },
     {
       id: 'maracumango',
@@ -129,10 +137,17 @@ export const catalog: Catalog = {
       available: true,
       layer: '/builder/maracumango.webp',
       stream: '/builder/maracumango-stream.webp',
-      swatch: 'radial-gradient(circle at 35% 30%,#ffd86b,#f5a623 55%,#d17f0c)',
+      swatch: 'radial-gradient(circle at 35% 30%,#ffd86b,#f2a60a 55%,#d17f0c)',
       seed: 7.1,
-      colors: { base: '#f5a623', dark: '#d17f0c', light: '#ffd86b' },
-      drips: [],
+      colors: { base: '#f2a60a', dark: '#d17f0c', light: '#ffd86b' },
+      drips: [
+        { x: 165, y: 611, len: 88, w: 58, delay: 750, time: 900 },
+        { x: 290, y: 647, len: 88, w: 58, delay: 1120, time: 1130 },
+        { x: 405, y: 716, len: 92, w: 58, delay: 790, time: 1150 },
+        { x: 575, y: 684, len: 88, w: 58, delay: 1160, time: 1090 },
+        { x: 735, y: 632, len: 88, w: 58, delay: 830, time: 1150 },
+        { x: 810, y: 570, len: 88, w: 58, delay: 1200, time: 1050 },
+      ],
     },
   ],
   toppings: [
@@ -156,9 +171,20 @@ export const catalog: Catalog = {
       name: 'Arándanos',
       price: 300,
       available: true,
-      swatch: '#dfe3f3',
+      swatch: '#dfe3f3 url(/builder/arandano-1.webp) center/82% no-repeat',
       gapMs: 100,
-      pieces: [],
+      pieces: [
+        arandano(1, 310, 470, 66, 10),
+        arandano(2, 390, 575, 62, -20),
+        arandano(3, 520, 595, 66, 30),
+        arandano(4, 640, 545, 64, 0),
+        arandano(5, 705, 435, 62, 15),
+        arandano(6, 600, 352, 60, -10),
+        arandano(7, 340, 385, 62, 40),
+        arandano(8, 250, 540, 60, 5),
+        arandano(9, 745, 565, 58, -25),
+        arandano(10, 470, 520, 60, 20),
+      ],
     },
     {
       id: 'pecanas',
@@ -189,9 +215,22 @@ export const catalog: Catalog = {
       name: 'Oreo',
       price: 300,
       available: true,
-      swatch: '#2b2b2b',
+      swatch: '#e9e4dc url(/builder/oreo-1.webp) center/82% no-repeat',
       gapMs: 100,
-      pieces: [],
+      pieces: [
+        oreo(1, 345, 490, 116, -20),
+        oreo(2, 580, 560, 112, 15),
+        oreo(3, 712, 458, 102, 40),
+        oreo(4, 410, 580, 108, -10),
+        oreo(5, 615, 368, 84, 10),
+        oreo(6, 245, 570, 88, 25),
+        oreo(7, 735, 565, 86, -30),
+        oreo(8, 352, 393, 82, 5),
+        oreo(9, 510, 630, 80, 50),
+        oreo(10, 345, 615, 64, -15),
+        oreo(11, 505, 515, 34, 0),
+        oreo(12, 285, 440, 30, 0),
+      ],
     },
   ],
   flavors: [
