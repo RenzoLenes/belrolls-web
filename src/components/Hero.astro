@@ -1,5 +1,5 @@
 ---
-// Portada: calca la composición de docs/referencias/27829210.jpg. Titular a dos líneas
+// Portada (titular dado por la dueña): calca la composición de docs/referencias/27829210.jpg. Titular a dos líneas
 // (Bagel Fat One con una palabra en Borel), el rol grande tapando el pie de la segunda línea,
 // texto con botón y enlace abajo a la izquierda, nota a mano a la derecha y la línea de entregas.
 import { Picture } from 'astro:assets';
@@ -13,8 +13,8 @@ const freeFrom = storeSettings.freeShippingFrom;
 
 <section class="hero" data-hero aria-labelledby="hero-title">
   <h1 id="hero-title" class="headline">
-    <span class="line one">Roles grandes, <em>suaves</em></span>{' '}
-    <span class="line two">y recién horneados</span>
+    <span class="line one">Los roles más <em>ricos</em>,</span>{' '}
+    <span class="line two">suaves y esponjosos</span>
   </h1>
 
   <div class="product">
@@ -96,9 +96,9 @@ const freeFrom = storeSettings.freeShippingFrom;
     position: relative;
     z-index: 2;
     align-self: start;
-    /* El rol sube hasta tapar el pie de la segunda línea sin impedir leerla
+    /* El rol sube hasta rozar las colas de la segunda línea (j, p, y) sin tapar ninguna letra
        (el 8 % es el aire transparente sobre el rol en la imagen). */
-    margin-top: calc(var(--h1) * -0.36 - var(--roll) * 0.08);
+    margin-top: calc(var(--h1) * -0.1 - var(--roll) * 0.08);
     pointer-events: none;
   }
   .product :global(img) {
