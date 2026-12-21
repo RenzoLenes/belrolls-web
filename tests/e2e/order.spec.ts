@@ -120,7 +120,7 @@ test('completo, el botón es un enlace con el mensaje exacto', async ({ page }) 
 
   const link = waLink(page);
   expect(await link.evaluate((el) => el.tagName)).toBe('A');
-  await expect(link).toHaveAttribute('href', /^https:\/\/wa\.me\/51914907495\?text=/);
+  await expect(link).toHaveAttribute('href', /^https:\/\/wa\.me\/51933632662\?text=/);
   expect(decodedText(await link.getAttribute('href'))).toBe(
     [
       '¡Hola, Belrolls! Quiero hacer este pedido:',

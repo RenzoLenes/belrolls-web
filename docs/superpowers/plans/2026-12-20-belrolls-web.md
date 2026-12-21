@@ -17,7 +17,7 @@
 - Guinda `#7B011A`, crema `#F6F6CD`, crema oscuro `#EEF1BC`, rosado `#F5859B`, celeste `#8ED0CF`, amarillo `#FDD555`.
 - Bagel Fat One en titulares, Borel en una o dos palabras, Figtree en texto. Fuentes alojadas en el sitio (`@fontsource`), no desde Google.
 - Precios en céntimos enteros; se muestran como `S/ 18.00`.
-- WhatsApp `51914907495`. Entregas lunes, miércoles y viernes. Envío gratis desde 3 roles. Zona horaria `America/Lima`.
+- WhatsApp `51933632662`. Entregas lunes, miércoles y viernes. Envío gratis desde 3 roles. Zona horaria `America/Lima`.
 - Máximo 3 toppings por rol; cobertura obligatoria.
 - Contraste AA, todo usable con teclado, `prefers-reduced-motion` respetado.
 - Primera carga de la portada menor a 1,5 MB; LCP menor a 2,5 s en 4G.
@@ -158,7 +158,7 @@ Nombre: Ana
 Distrito: Miraflores
 ```
 
-- [ ] **Step 2:** Más pruebas: con 2 roles la línea dice `Total: S/ 42.00 + envío por coordinar`; con dedicatoria se agrega `Dedicatoria: …` al final; los saltos de línea del nombre y el distrito se vuelven espacios; `Ana & José #1` sobrevive a `new URL(url).searchParams.get('text')`; la dirección empieza con `https://wa.me/51914907495?text=`.
+- [ ] **Step 2:** Más pruebas: con 2 roles la línea dice `Total: S/ 42.00 + envío por coordinar`; con dedicatoria se agrega `Dedicatoria: …` al final; los saltos de línea del nombre y el distrito se vuelven espacios; `Ana & José #1` sobrevive a `new URL(url).searchParams.get('text')`; la dirección empieza con `https://wa.me/51933632662?text=`.
 - [ ] **Step 3:** Correr y ver fallar; implementar; correr y ver pasar.
 - [ ] **Step 4:** Commit `feat: build WhatsApp order message`.
 

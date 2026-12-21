@@ -65,7 +65,7 @@ test('pedido completo en el celular: un rol armado y dos sabores llegan al enví
   await dialog.getByLabel('Nombre').fill('Ana');
   await dialog.getByLabel('Distrito').fill('Miraflores');
   const link = dialog.getByRole('link', { name: 'Pedir por WhatsApp' });
-  await expect(link).toHaveAttribute('href', /^https:\/\/wa\.me\/51914907495\?text=/);
+  await expect(link).toHaveAttribute('href', /^https:\/\/wa\.me\/51933632662\?text=/);
   expect(decodedText(await link.getAttribute('href'))).toBe(
     [
       '¡Hola, Belrolls! Quiero hacer este pedido:',

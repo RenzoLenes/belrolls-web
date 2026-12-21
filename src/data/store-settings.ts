@@ -17,7 +17,7 @@ export interface StoreSettings {
 // Ajustes de muestra: reemplazar por los reales antes de publicar.
 export const storeSettings: StoreSettings = {
   isSample: true,
-  whatsapp: '51914907495',
+  whatsapp: '51933632662',
   deliveryWeekdays: [1, 3, 5],
   freeShippingFrom: 3,
   leadHours: 24,

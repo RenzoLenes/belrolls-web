@@ -47,7 +47,7 @@ test('el pie lleva Instagram, WhatsApp y los días de entrega', async ({ page })
   await page.goto('/');
   const footer = page.locator('footer');
   await expect(footer.getByRole('link', { name: /Instagram/ })).toHaveAttribute('href', 'https://www.instagram.com/belrolls/');
-  await expect(footer.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', 'https://wa.me/51914907495');
+  await expect(footer.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', 'https://wa.me/51933632662');
   await expect(footer).toContainText('lunes, miércoles y viernes');
 });
 
