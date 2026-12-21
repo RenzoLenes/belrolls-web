@@ -6,8 +6,8 @@ test('la página tiene un solo h1: el titular de la portada', async ({ page }) =
   await page.goto('/');
   const h1 = page.locator('h1');
   await expect(h1).toHaveCount(1);
-  await expect(h1).toHaveText(/Roles grandes,\s*suaves\s*y recién horneados/);
-  await expect(h1.locator('em')).toHaveText('suaves');
+  await expect(h1).toHaveText(/Los roles más ricos,\s*suaves y esponjosos/);
+  await expect(h1.locator('em')).toHaveText('ricos');
 });
 
 test('la portada lleva a «Arma tu rol» y a los sabores', async ({ page }) => {
