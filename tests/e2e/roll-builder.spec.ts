@@ -257,3 +257,46 @@ test('tocar una opción que se va durante el cambio de paso no traba el armador'
   // Levantar, verter y volver a soltar fresas y oreo toma unos 6,5 s.
   await expect(section).toHaveAttribute('data-busy', 'false', { timeout: 15_000 });
 });
+
+test('la lista del rol nombra el relleno como «Relleno de …»', async ({ page }) => {
+  const section = await openBuilder(page);
+  await option(page, 'Nutella').click();
+  const items = section.locator('[data-list] li');
+  await expect(items).toHaveText(['Relleno de Nutella']);
+  await toCover(page);
+  await option(page, 'Nutella').click();
+  await expect(items).toHaveText(['Relleno de Nutella', 'Nutella']);
+});
+
+test('si la imagen de un relleno no carga, la elección vuelve al relleno anterior', async ({ page }) => {
+  await page.route('**/builder/fill-nutella.webp', (route) => route.abort());
+  const section = await openBuilder(page);
+  await option(page, 'Nutella').click();
+  await expect(section).toHaveAttribute('data-busy', 'false');
+  await expect(option(page, 'Canela clásica')).toHaveAttribute('aria-pressed', 'true');
+  await expect(option(page, 'Nutella')).toHaveAttribute('aria-pressed', 'false');
+  await expect(section.locator('[data-price-text]')).toHaveText('S/ 12.00');
+  await expect(section.locator('[data-list] li')).toHaveText(['Relleno de Canela clásica']);
+});
+
+test('sin rellenos disponibles el armador sigue con el incluido', async ({ page }) => {
+  await page.route('http://localhost:4321/', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(
+      /(<script[^>]*id="store-data"[^>]*>)([\s\S]*?)(<\/script>)/,
+      (_m, open: string, json: string, close: string) => {
+        const data = JSON.parse(json);
+        for (const f of data.catalog.fillings) f.available = false;
+        return open + JSON.stringify(data).replace(/</g, '\\u003c') + close;
+      },
+    );
+    await route.fulfill({ response, body });
+  });
+  const section = await openBuilder(page);
+  await expect(option(page, 'Canela clásica')).toHaveAttribute('aria-pressed', 'true');
+  await expect(section.locator('[data-cta]')).toHaveText('Sigue: cobertura');
+  await toCover(page);
+  await option(page, 'Frosting').click();
+  await expect(section.locator('[data-price-text]')).toHaveText('S/ 14.00');
+  await expect(section).toHaveAttribute('data-busy', 'false', { timeout: 15_000 });
+});

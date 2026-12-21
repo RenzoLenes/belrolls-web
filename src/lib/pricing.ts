@@ -38,13 +38,13 @@ export function describeRoll(spec: RollSpec, catalog: Catalog): string {
   if (spec.kind === 'flavor') return find(catalog.flavors, spec.flavorId, 'sabor').name;
   const filling = find(catalog.fillings, spec.fillingId, 'relleno');
   const cover = find(catalog.covers, spec.coverId, 'cobertura');
-  // El relleno incluido (precio 0) no se nombra.
-  const head = filling.price > 0 ? `${cover.name}, relleno de ${filling.name.toLowerCase()}` : cover.name;
+  // Solo el relleno incluido (el primero del catálogo) no se nombra; cualquier otro sí, cueste lo que cueste.
+  const head = filling.id !== catalog.fillings[0].id ? `${cover.name}, relleno de ${filling.name.toLowerCase()}` : cover.name;
   // Orden del catálogo, sin importar el orden elegido.
   const names = catalog.toppings
     .filter((t) => spec.toppingIds.includes(t.id))
     .map((t) => t.name.toLowerCase());
   if (names.length === 0) return `Rol armado: ${head}`;
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
-  return `Rol armado: ${head}${filling.price > 0 ? ',' : ''} con ${list}`;
+  return `Rol armado: ${head}${filling.id !== catalog.fillings[0].id ? ',' : ''} con ${list}`;
 }

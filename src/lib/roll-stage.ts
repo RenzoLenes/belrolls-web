@@ -4,7 +4,8 @@ import type { Cover, Topping } from '../data/catalog';
 // con una máscara líquida bajo un chorro; cada topping es un grupo de piezas que caen una
 // por una. No sabe de precios ni de pedido: solo dibuja lo que le piden.
 export interface RollStage {
-  setFilling(src: string): Promise<void>;
+  // false si la imagen no cargó y la escena quedó como estaba.
+  setFilling(src: string): Promise<boolean>;
   pour(cover: Cover): Promise<void>;
   drop(topping: Topping): Promise<void>;
   lift(toppingId?: string): Promise<void>;
@@ -128,13 +129,14 @@ export function createRollStage(svg: SVGSVGElement, options: { reducedMotion: bo
   async function setFilling(src: string) {
     const seq = ++fillingSeq;
     const ok = await loadImage(src);
-    if (!ok || seq !== fillingSeq || src === fillingSrc) return;
+    if (!ok) return false;
+    if (seq !== fillingSeq || src === fillingSrc) return true;
     fillingSrc = src;
     const old = [...fillLayer.children];
     const img = el('image', { href: src, width: 1000, height: 1000, opacity: 0 }, fillLayer);
     await animate(still ? 0 : 400, (t) => img.setAttribute('opacity', String(t)));
-    if (seq !== fillingSeq) return;
-    old.forEach((n) => n.remove());
+    if (seq === fillingSeq) old.forEach((n) => n.remove());
+    return true;
   }
 
   async function pour(cover: Cover) {

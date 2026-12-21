@@ -53,6 +53,13 @@ describe('descripción', () => {
     expect(d([], 'frosting', 'nutella')).toBe('Rol armado: Frosting, relleno de nutella');
     expect(d(['pecanas', 'fresas'], 'frosting', 'nutella')).toBe('Rol armado: Frosting, relleno de nutella, con fresas y pecanas');
   });
+  it('nombra todo relleno que no sea el primero, aunque sea gratis', () => {
+    const cat = { ...catalog, fillings: [...catalog.fillings, { ...catalog.fillings[0], id: 'vainilla', name: 'Vainilla' }] };
+    const spec = (toppingIds: string[]): RollSpec => ({ kind: 'custom', fillingId: 'vainilla', coverId: 'frosting', toppingIds });
+    expect(describeRoll(spec([]), cat)).toBe('Rol armado: Frosting, relleno de vainilla');
+    expect(describeRoll(spec(['fresas']), cat)).toBe('Rol armado: Frosting, relleno de vainilla, con fresas');
+    expect(unitPrice(spec([]), cat)).toBe(1400);
+  });
   it('no nombra el relleno incluido', () => {
     expect(d([], 'frosting', 'canela')).toBe('Rol armado: Frosting');
     expect(d(['pecanas', 'fresas'], 'frosting', 'canela')).toBe('Rol armado: Frosting con fresas y pecanas');

@@ -25,7 +25,7 @@ export function launchBlockers({ catalog, settings, site }) {
 
 // Datos que ella debe confirmar antes de publicar (spec §9).
 const pendingData = [
-  'Precio base y precio de cada cobertura y topping.',
+  'Precio base y precio de cada relleno, cobertura y topping.',
   'Qué coberturas y toppings ofrece de verdad, y si 3 toppings es un buen máximo.',
   'Lista de sabores de la casa con su precio.',
   'Con cuánta anticipación recibe pedidos (valor de muestra: 24 horas).',

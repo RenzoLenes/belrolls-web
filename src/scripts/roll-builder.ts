@@ -10,7 +10,9 @@ if (root) initBuilder(root);
 
 function initBuilder(root: HTMLElement) {
   const { catalog, settings } = readStoreData();
-  const fillings = catalog.fillings.filter((f) => f.available);
+  // Sin ningún relleno disponible el armador sigue con el incluido (el primero del catálogo).
+  const availableFillings = catalog.fillings.filter((f) => f.available);
+  const fillings = availableFillings.length ? availableFillings : catalog.fillings.slice(0, 1);
   const covers = catalog.covers.filter((c) => c.available);
   const toppings = catalog.toppings.filter((t) => t.available);
   const max = catalog.maxToppings;
@@ -120,10 +122,12 @@ function initBuilder(root: HTMLElement) {
   const chooseFilling = (f: Filling) =>
     locked(async (s) => {
       if (state.filling === f) return;
+      const previous = state.filling;
       state.filling = f;
       render();
       // Con cobertura puesta solo cambia la espiral: la cobertura tapa casi todo y no se vuelve a verter.
-      await s.setFilling(f.layer);
+      // Si la imagen no carga, la escena no cambia: la elección vuelve al relleno anterior.
+      if (!(await s.setFilling(f.layer))) state.filling = previous;
     });
   const chooseCover = (c: Cover) =>
     locked(async (s) => {
@@ -313,7 +317,7 @@ function initBuilder(root: HTMLElement) {
       ...rows.map((r) => {
         const li = document.createElement('li');
         const name = document.createElement('span');
-        name.textContent = r.name;
+        name.textContent = r === state.filling ? `Relleno de ${r.name}` : r.name;
         li.append(name);
         if (r !== state.cover && r !== state.filling) {
           const x = document.createElement('button');

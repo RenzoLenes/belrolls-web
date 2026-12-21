@@ -40,7 +40,7 @@ describe('pnpm check:launch', () => {
       'El catálogo tiene valores de muestra',
       'Los ajustes de la tienda tienen valores de muestra',
       'Falta el dominio',
-      'Precio base y precio de cada cobertura y topping',
+      'Precio base y precio de cada relleno, cobertura y topping',
       'si 3 toppings es un buen máximo',
       'Lista de sabores de la casa con su precio',
       'anticipación',
