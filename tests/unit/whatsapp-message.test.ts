@@ -61,7 +61,7 @@ describe('mensaje de WhatsApp', () => {
   it('la URL conserva &, # y tildes', () => {
     const msg = buildOrderMessage(cart, { ...details, name: 'Ana & José #1' }, catalog, storeSettings);
     const url = whatsappUrl(msg, storeSettings);
-    expect(url.startsWith('https://wa.me/51914907495?text=')).toBe(true);
+    expect(url.startsWith('https://wa.me/51933632662?text=')).toBe(true);
     expect(new URL(url).searchParams.get('text')).toBe(msg);
     expect(msg).toContain('Nombre: Ana & José #1');
   });

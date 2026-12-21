@@ -87,7 +87,7 @@ Otros ajustes del mismo archivo:
 - `deliveryWeekdays: [1, 3, 5]`: días de entrega (0 = domingo, 1 = lunes … 6 = sábado).
 - `leadHours: 24`: con cuántas horas de anticipación recibes pedidos.
 - `freeShippingFrom: 3`: desde cuántos roles el envío es gratis.
-- `whatsapp: '51914907495'`: tu número, con el 51 adelante y sin espacios.
+- `whatsapp: '51933632662'`: tu número, con el 51 adelante y sin espacios.
 
 ## Reemplazar las fotos de muestra
 
