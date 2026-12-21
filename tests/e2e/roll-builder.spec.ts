@@ -59,20 +59,29 @@ test('elegir Nutella de relleno suma S/ 3.00 y cambia la espiral', async ({ page
   await expect(section.locator('[data-stage] image[href$="/builder/fill-nutella.webp"]')).toHaveCount(0);
 });
 
-test('cambiar de relleno con cobertura puesta solo cambia la espiral', async ({ page }) => {
+test('volver al paso Relleno quita la cobertura y los toppings', async ({ page }) => {
   const section = await openBuilder(page);
+  const price = section.locator('[data-price-text]');
+  await option(page, 'Nutella').click();
   await toCover(page);
   await option(page, 'Frosting').click();
+  await section.getByRole('button', { name: 'Toppings', exact: true }).click();
+  await expect(section.locator('[data-options]')).toHaveAttribute('aria-label', 'Toppings');
+  await option(page, 'Fresas').click();
   await expect(section).toHaveAttribute('data-busy', 'false', { timeout: 15_000 });
+  await expect(price).toHaveText('S/ 20.00');
+
   await section.getByRole('button', { name: 'Relleno', exact: true }).click();
   await expect(section.locator('[data-options]')).toHaveAttribute('aria-label', 'Rellenos');
-  const before = await section.locator('[data-stage] [data-cover]').evaluate((n) => n.getAttribute('data-cover'));
-  await option(page, 'Chocolate').click();
-  await expect(section.locator('[data-price-text]')).toHaveText('S/ 17.00');
-  await expect(section.locator('[data-stage] image[href$="/builder/fill-chocolate.webp"]')).toHaveCount(1);
-  await expect(section.locator('[data-stage] [data-cover]')).toHaveCount(1);
-  expect(before).toBe('frosting');
-  await expect(section.locator('[data-stage] [data-cover] image')).not.toHaveAttribute('mask', /./);
+  await expect(section).toHaveAttribute('data-busy', 'false', { timeout: 15_000 });
+  await expect(section.locator('[data-stage] [data-cover]')).toHaveCount(0);
+  await expect(section.locator('[data-stage] [data-top]')).toHaveCount(0);
+  await expect(price).toHaveText('S/ 15.00');
+  await expect(section.locator('[data-list] li')).toHaveText(['Relleno de Nutella']);
+  await expect(option(page, 'Nutella')).toHaveAttribute('aria-pressed', 'true');
+  await expect(section.locator('[data-cta]')).toHaveText('Sigue: cobertura');
+  await expect(section.getByRole('button', { name: 'Toppings', exact: true })).toBeDisabled();
+  await expect(section.getByRole('button', { name: 'Listo', exact: true })).toBeDisabled();
 });
 
 test('Nutella con fresas y pecanas cuesta S/ 21.00', async ({ page }) => {

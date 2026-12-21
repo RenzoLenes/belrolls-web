@@ -125,7 +125,7 @@ function initBuilder(root: HTMLElement) {
       const previous = state.filling;
       state.filling = f;
       render();
-      // Con cobertura puesta solo cambia la espiral: la cobertura tapa casi todo y no se vuelve a verter.
+      // Aquí nunca hay cobertura (al volver a este paso se quita): solo cambia la espiral.
       // Si la imagen no carga, la escena no cambia: la elección vuelve al relleno anterior.
       if (!(await s.setFilling(f.layer))) state.filling = previous;
     });
@@ -154,14 +154,19 @@ function initBuilder(root: HTMLElement) {
         await s.drop(t);
       }
     });
+  // Al entrar al paso Relleno no queda cobertura ni toppings: así la espiral se ve.
+  const clearRoll = async (s: RollStage) => {
+    state.tops = [];
+    state.cover = null;
+    go(0);
+    await s.lift();
+    await s.clear();
+  };
+  const backToFilling = () => locked(clearRoll);
   const reset = () =>
     locked(async (s) => {
-      state.tops = [];
-      state.cover = null;
       state.filling = fillings[0];
-      go(0);
-      await s.lift();
-      await s.clear();
+      await clearRoll(s);
       await s.setFilling(fillings[0].layer);
     });
 
@@ -338,7 +343,7 @@ function initBuilder(root: HTMLElement) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = s.name;
-    b.addEventListener('click', () => go(i));
+    b.addEventListener('click', () => (i === 0 && state.cover ? backToFilling() : go(i)));
     return b;
   });
   stepsNav.replaceChildren(...stepButtons);
