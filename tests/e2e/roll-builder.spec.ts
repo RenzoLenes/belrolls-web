@@ -13,18 +13,73 @@ async function openBuilder(page: Page) {
 const option = (page: Page, name: string) =>
   page.locator('#arma-tu-rol').getByRole('button', { name: new RegExp(`^${name}`) });
 
-test('sin cobertura el botón principal está desactivado', async ({ page }) => {
+// «Sigue: cobertura» y espera a que las opciones del paso nuevo ya estén en pantalla.
+async function toCover(page: Page) {
+  const section = page.locator('#arma-tu-rol');
+  await section.locator('[data-cta]').click();
+  await expect(section.locator('[data-options]')).toHaveAttribute('aria-label', 'Coberturas');
+}
+
+test('el relleno incluido viene elegido y el botón dice «Sigue: cobertura»', async ({ page }) => {
   const section = await openBuilder(page);
   const cta = section.locator('[data-cta]');
+  await expect(option(page, 'Canela clásica')).toHaveAttribute('aria-pressed', 'true');
+  await expect(option(page, 'Canela clásica')).toContainText('Incluido');
+  await expect(option(page, 'Nutella')).toContainText('+ S/ 3.00');
+  await expect(cta).toBeEnabled();
+  await expect(cta).toHaveText('Sigue: cobertura');
+  await expect(section.locator('[data-price-text]')).toHaveText('S/ 12.00');
+  await expect(section.getByRole('button', { name: 'Cobertura', exact: true })).toBeEnabled();
+  await expect(section.getByRole('button', { name: 'Toppings', exact: true })).toBeDisabled();
+});
+
+test('sin cobertura el botón del paso Cobertura está desactivado', async ({ page }) => {
+  const section = await openBuilder(page);
+  const cta = section.locator('[data-cta]');
+  await toCover(page);
   await expect(cta).toBeDisabled();
   await expect(cta).toHaveText('Elige una cobertura');
   await expect(section.getByRole('button', { name: 'Toppings', exact: true })).toBeDisabled();
+  await expect(section.getByRole('button', { name: 'Listo', exact: true })).toBeDisabled();
+});
+
+test('elegir Nutella de relleno suma S/ 3.00 y cambia la espiral', async ({ page }) => {
+  const section = await openBuilder(page);
+  const price = section.locator('[data-price-text]');
+  await option(page, 'Nutella').click();
+  await expect(option(page, 'Nutella')).toHaveAttribute('aria-pressed', 'true');
+  await expect(option(page, 'Canela clásica')).toHaveAttribute('aria-pressed', 'false');
+  await expect(price).toHaveText('S/ 15.00');
+  await expect(section.locator('[data-stage] image[href$="/builder/fill-nutella.webp"]')).toHaveCount(1);
+  // Manjar reemplaza a Nutella: el precio es el del relleno elegido, no la suma de ambos.
+  await expect(section).toHaveAttribute('data-busy', 'false');
+  await option(page, 'Manjar').click();
+  await expect(price).toHaveText('S/ 14.00');
+  await expect(section.locator('[data-stage] image[href$="/builder/fill-manjar.webp"]')).toHaveCount(1);
+  await expect(section.locator('[data-stage] image[href$="/builder/fill-nutella.webp"]')).toHaveCount(0);
+});
+
+test('cambiar de relleno con cobertura puesta solo cambia la espiral', async ({ page }) => {
+  const section = await openBuilder(page);
+  await toCover(page);
+  await option(page, 'Frosting').click();
+  await expect(section).toHaveAttribute('data-busy', 'false', { timeout: 15_000 });
+  await section.getByRole('button', { name: 'Relleno', exact: true }).click();
+  await expect(section.locator('[data-options]')).toHaveAttribute('aria-label', 'Rellenos');
+  const before = await section.locator('[data-stage] [data-cover]').evaluate((n) => n.getAttribute('data-cover'));
+  await option(page, 'Chocolate').click();
+  await expect(section.locator('[data-price-text]')).toHaveText('S/ 17.00');
+  await expect(section.locator('[data-stage] image[href$="/builder/fill-chocolate.webp"]')).toHaveCount(1);
+  await expect(section.locator('[data-stage] [data-cover]')).toHaveCount(1);
+  expect(before).toBe('frosting');
+  await expect(section.locator('[data-stage] [data-cover] image')).not.toHaveAttribute('mask', /./);
 });
 
 test('Nutella con fresas y pecanas cuesta S/ 21.00', async ({ page }) => {
   const section = await openBuilder(page);
   const price = section.locator('[data-price-text]');
   await expect(price).toHaveText('S/ 12.00');
+  await toCover(page);
   await option(page, 'Nutella').click();
   await expect(option(page, 'Nutella')).toHaveAttribute('aria-pressed', 'true');
   await expect(price).toHaveText('S/ 15.00');
@@ -39,6 +94,7 @@ test('Nutella con fresas y pecanas cuesta S/ 21.00', async ({ page }) => {
 
 test('con 3 toppings el cuarto queda desactivado y se explica', async ({ page }) => {
   const section = await openBuilder(page);
+  await toCover(page);
   await option(page, 'Frosting').click();
   await section.getByRole('button', { name: 'Toppings', exact: true }).click();
   for (const name of ['Fresas', 'Arándanos', 'Pecanas']) await option(page, name).click();
@@ -53,6 +109,8 @@ test('con 3 toppings el cuarto queda desactivado y se explica', async ({ page })
 test('«Agregar al pedido» guarda la línea y deja el rol en blanco', async ({ page }) => {
   const section = await openBuilder(page);
   const cta = section.locator('[data-cta]');
+  await option(page, 'Manjar').click();
+  await toCover(page);
   await option(page, 'Nutella').click();
   await expect(cta).toHaveText('Sigue: toppings');
   await cta.click();
@@ -65,15 +123,22 @@ test('«Agregar al pedido» guarda la línea y deja el rol en blanco', async ({ 
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('belrolls-cart') ?? 'null'));
   expect(saved).toEqual([
-    { key: 'custom:nutella:fresas', qty: 1, spec: { kind: 'custom', coverId: 'nutella', toppingIds: ['fresas'] } },
+    {
+      key: 'custom:manjar:nutella:fresas',
+      qty: 1,
+      spec: { kind: 'custom', fillingId: 'manjar', coverId: 'nutella', toppingIds: ['fresas'] },
+    },
   ]);
 
-  await expect(cta).toHaveText('Elige una cobertura');
-  await expect(cta).toBeDisabled();
+  // Vuelve al paso Relleno, con el relleno incluido y sin cobertura ni toppings.
+  await expect(cta).toHaveText('Sigue: cobertura');
+  await expect(cta).toBeEnabled();
   await expect(section.locator('[data-price-text]')).toHaveText('S/ 12.00');
   await expect(section.locator('[data-stage] [data-cover]')).toHaveCount(0);
   await expect(section.locator('[data-stage] [data-top]')).toHaveCount(0);
-  await expect(option(page, 'Nutella')).toHaveAttribute('aria-pressed', 'false');
+  await expect(option(page, 'Canela clásica')).toHaveAttribute('aria-pressed', 'true');
+  await expect(option(page, 'Manjar')).toHaveAttribute('aria-pressed', 'false');
+  await expect(section.locator('[data-stage] image[href$="/builder/fill-manjar.webp"]')).toHaveCount(0);
 });
 
 test.describe('con movimiento reducido', () => {
@@ -82,6 +147,7 @@ test.describe('con movimiento reducido', () => {
   test('la cobertura aparece en menos de 200 ms', async ({ page }) => {
     await openBuilder(page);
     await page.waitForLoadState('networkidle');
+    await toCover(page);
     const ms = await page.evaluate(
       () =>
         new Promise<number>((resolve) => {
@@ -107,6 +173,7 @@ test.describe('con movimiento reducido', () => {
 test('si la imagen de una cobertura no carga, el precio y el paso siguiente funcionan', async ({ page }) => {
   await page.route('**/builder/nutella.webp', (route) => route.abort());
   const section = await openBuilder(page);
+  await toCover(page);
   await option(page, 'Nutella').click();
   await expect(section.locator('[data-price-text]')).toHaveText('S/ 15.00');
   await section.locator('[data-cta]').click();
@@ -138,9 +205,11 @@ test('las imágenes del armador se piden recién a una pantalla de distancia', a
   await page.waitForTimeout(400);
   expect(requested).toEqual([]);
 
-  // A una pantalla: rol base, coberturas y chorros; todavía ninguna pieza de topping.
+  // A una pantalla: rol base, rellenos, coberturas y chorros; todavía ninguna pieza de topping.
   await page.evaluate((y) => scrollTo(0, y), top - 1.6 * vh);
   await expect.poll(() => requested.some((u) => u.endsWith('/builder/base.webp'))).toBe(true);
+  await expect.poll(() => requested.some((u) => u.endsWith('/builder/fill-chocolate.webp'))).toBe(true);
+  await expect.poll(() => requested.some((u) => u.endsWith('/builder/fill-nutella.webp'))).toBe(true);
   await expect.poll(() => requested.some((u) => u.endsWith('/builder/frosting.webp'))).toBe(true);
   await expect.poll(() => requested.some((u) => u.endsWith('/builder/maracumango-stream.webp'))).toBe(true);
   await page.waitForLoadState('networkidle');
@@ -149,6 +218,7 @@ test('las imágenes del armador se piden recién a una pantalla de distancia', a
 
   // Al elegir la primera cobertura se piden las piezas (llegan mientras cae el chorro).
   await page.locator('#arma-tu-rol').scrollIntoViewIfNeeded();
+  await toCover(page);
   await option(page, 'Nutella').click();
   await expect.poll(() => requested.some((u) => u.endsWith('/builder/fresa-1.webp'))).toBe(true);
   await expect.poll(() => requested.some((u) => u.endsWith('/builder/oreo-12.webp'))).toBe(true);
@@ -157,6 +227,7 @@ test('las imágenes del armador se piden recién a una pantalla de distancia', a
 test('tocar una opción que se va durante el cambio de paso no traba el armador', async ({ page }) => {
   const section = await openBuilder(page);
   const price = section.locator('[data-price-text]');
+  await toCover(page);
   await option(page, 'Nutella').click();
   await expect(section).toHaveAttribute('data-busy', 'false');
 

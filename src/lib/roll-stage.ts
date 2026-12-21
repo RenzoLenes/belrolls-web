@@ -4,6 +4,7 @@ import type { Cover, Topping } from '../data/catalog';
 // con una máscara líquida bajo un chorro; cada topping es un grupo de piezas que caen una
 // por una. No sabe de precios ni de pedido: solo dibuja lo que le piden.
 export interface RollStage {
+  setFilling(src: string): Promise<void>;
   pour(cover: Cover): Promise<void>;
   drop(topping: Topping): Promise<void>;
   lift(toppingId?: string): Promise<void>;
@@ -73,6 +74,8 @@ export function createRollStage(svg: SVGSVGElement, options: { reducedMotion: bo
   const soft = el('filter', { id: `${prefix}-soft`, x: '-60%', y: '-60%', width: '220%', height: '220%' }, defs);
   el('feGaussianBlur', { stdDeviation: 5 }, soft);
 
+  // El rol con su relleno va justo sobre la imagen base, debajo de coberturas y toppings.
+  const fillLayer = el('g', {}, svg);
   const coversLayer = el('g', {}, svg);
   const streamLayer = el('g', {}, svg);
   const topsLayer = el('g', {}, svg);
@@ -116,6 +119,22 @@ export function createRollStage(svg: SVGSVGElement, options: { reducedMotion: bo
     copy(pattern);
     copy(el('g', { transform: `translate(0 ${cropH * 2}) scale(1 -1)` }, pattern));
     return pattern;
+  }
+
+  // Cambia la espiral: la nueva imagen se ve encima de la actual y se funde; luego se quita la anterior.
+  // La base de la página (rol de canela) queda debajo y no se mueve.
+  let fillingSrc: string | null = null;
+  let fillingSeq = 0;
+  async function setFilling(src: string) {
+    const seq = ++fillingSeq;
+    const ok = await loadImage(src);
+    if (!ok || seq !== fillingSeq || src === fillingSrc) return;
+    fillingSrc = src;
+    const old = [...fillLayer.children];
+    const img = el('image', { href: src, width: 1000, height: 1000, opacity: 0 }, fillLayer);
+    await animate(still ? 0 : 400, (t) => img.setAttribute('opacity', String(t)));
+    if (seq !== fillingSeq) return;
+    old.forEach((n) => n.remove());
   }
 
   async function pour(cover: Cover) {
@@ -281,5 +300,5 @@ export function createRollStage(svg: SVGSVGElement, options: { reducedMotion: bo
     nodes.forEach((n) => n.remove());
   }
 
-  return { pour, drop, lift, clear };
+  return { setFilling, pour, drop, lift, clear };
 }

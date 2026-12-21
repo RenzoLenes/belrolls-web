@@ -4,7 +4,7 @@ import { storeSettings } from '../../src/data/store-settings';
 import { lineKey, serializeCart, addRoll, type RollSpec } from '../../src/lib/cart';
 import { CART_STORAGE_KEY, createCartStore } from '../../src/lib/cart-store';
 
-const roll: RollSpec = { kind: 'custom', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] };
+const roll: RollSpec = { kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] };
 const choco: RollSpec = { kind: 'flavor', flavorId: 'chocolucuma' };
 
 // Almacenamiento en memoria que imita a localStorage.
@@ -74,10 +74,10 @@ describe('cartStore', () => {
 
   it('no guarda la especificación por referencia', () => {
     const store = createCartStore({ storage: () => memoryStorage(), catalog: () => catalog });
-    const spec = { kind: 'custom' as const, coverId: 'nutella', toppingIds: ['fresas'] };
+    const spec = { kind: 'custom' as const, fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas'] };
     store.add(spec);
     spec.toppingIds.push('oreo');
-    expect(store.get()[0].spec).toEqual({ kind: 'custom', coverId: 'nutella', toppingIds: ['fresas'] });
+    expect(store.get()[0].spec).toEqual({ kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas'] });
   });
 
   it('avisa a los suscriptores en cada cambio hasta que se dan de baja', () => {

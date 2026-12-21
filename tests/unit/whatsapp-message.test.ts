@@ -4,7 +4,7 @@ import { storeSettings } from '../../src/data/store-settings';
 import type { Cart, RollSpec } from '../../src/lib/cart';
 import { buildOrderMessage, whatsappUrl } from '../../src/lib/whatsapp-message';
 
-const nutella: RollSpec = { kind: 'custom', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] };
+const nutella: RollSpec = { kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] };
 const choco: RollSpec = { kind: 'flavor', flavorId: 'chocolucuma' };
 const cart: Cart = [
   { key: 'a', qty: 2, spec: nutella },
@@ -27,6 +27,13 @@ describe('mensaje de WhatsApp', () => {
         'Distrito: Miraflores',
       ].join('\n'),
     );
+  });
+
+  it('un rol con relleno de pago lo nombra y lo cobra', () => {
+    const filled: Cart = [{ key: 'a', qty: 1, spec: { kind: 'custom', fillingId: 'nutella', coverId: 'frosting', toppingIds: ['fresas'] } }];
+    const msg = buildOrderMessage(filled, details, catalog, storeSettings);
+    expect(msg).toContain('1 x Rol armado: Frosting, relleno de nutella, con fresas (S/ 20.00)');
+    expect(msg).toContain('Total: S/ 20.00');
   });
 
   it('con 2 roles el envío es por coordinar', () => {

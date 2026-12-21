@@ -6,7 +6,7 @@ días de entrega) vive en **dos archivos de texto**. Los editas, vuelves a publi
 
 | Qué quieres cambiar | Archivo |
 |---|---|
-| Precios, coberturas, toppings y sabores | `src/data/catalog.ts` |
+| Precios, rellenos, coberturas, toppings y sabores | `src/data/catalog.ts` |
 | WhatsApp, días de entrega, temporadas, días cerrados | `src/data/store-settings.ts` |
 | Fotos de los sabores | `src/assets/flavors/` |
 | Foto grande de la portada | `src/assets/hero/hero-rolls.png` |
@@ -24,8 +24,8 @@ Los precios se escriben **en céntimos, sin punto ni coma**: `1500` son S/ 15.00
 En `src/data/catalog.ts`:
 
 - **Rol base** (el precio de partida del armador): `baseRollPrice: 1200,`
-- **Una cobertura o un topping:** busca su nombre y cambia `price`. Lo que se cobra es lo que
-  suma al rol base. Por ejemplo, para que la Nutella sume S/ 3.50:
+- **Un relleno, una cobertura o un topping:** busca su nombre y cambia `price`. Lo que se cobra es
+  lo que suma al rol base (el primer relleno, `canela`, es el incluido y cuesta `0`). Por ejemplo, para que la Nutella sume S/ 3.50:
 
   ```ts
   id: 'nutella',
@@ -36,7 +36,7 @@ En `src/data/catalog.ts`:
 - **Un sabor de la casa:** busca su nombre en la lista `flavors` y cambia `price` (es el precio
   del rol completo).
 
-## Deshabilitar un sabor, una cobertura o un topping
+## Deshabilitar un sabor, un relleno, una cobertura o un topping
 
 Cada uno tiene `available: true`. Cámbialo a `false` y deja de aparecer en la página:
 
@@ -57,6 +57,19 @@ Otros datos de cada sabor:
 - `color`: el color de la forma del menú.
 
 El máximo de toppings por rol es `maxToppings: 3`.
+
+## Cambiar o apagar un relleno
+
+Los rellenos están en la lista `fillings` de `src/data/catalog.ts`, en el orden en que se
+muestran en el primer paso del armador. El **primero** es el que viene incluido en el rol base:
+déjalo con `price: 0` y `available: true`.
+
+- **Cambiar el precio:** edita `price` (en céntimos, como los demás).
+- **Apagarlo:** pon `available: false`. Deja de aparecer y, si alguien lo tenía en su pedido
+  guardado, la página se lo quita y le avisa.
+- **Cambiar su nombre o su color de muestra:** `name` y `swatch`.
+- **Su imagen:** `layer` apunta al archivo de `public/builder/` (`fill-<nombre>.webp`). Esas
+  imágenes salen de `art/fill-<nombre>.png` con `scripts/build-layers.py`.
 
 ## Abrir una temporada y cerrar días
 

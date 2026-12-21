@@ -1,4 +1,4 @@
-import type { Cover, Topping } from '../data/catalog';
+import type { Cover, Filling, Topping } from '../data/catalog';
 import { cartStore } from '../lib/cart-store';
 import { formatSoles, unitPrice } from '../lib/pricing';
 import { createRollStage, preloadImages, type RollStage } from '../lib/roll-stage';
@@ -10,6 +10,7 @@ if (root) initBuilder(root);
 
 function initBuilder(root: HTMLElement) {
   const { catalog, settings } = readStoreData();
+  const fillings = catalog.fillings.filter((f) => f.available);
   const covers = catalog.covers.filter((c) => c.available);
   const toppings = catalog.toppings.filter((t) => t.available);
   const max = catalog.maxToppings;
@@ -31,7 +32,8 @@ function initBuilder(root: HTMLElement) {
   const seeOrder = q<HTMLButtonElement>('[data-see-order]');
 
   const STEPS = [
-    { name: 'Cobertura', em: 'Arma', rest: ' tu rol', group: 'Coberturas' },
+    { name: 'Relleno', em: 'Arma', rest: ' tu rol', group: 'Rellenos' },
+    { name: 'Cobertura', em: 'Cúbrelo', rest: ' a tu gusto', group: 'Coberturas' },
     { name: 'Toppings', em: 'Ponle', rest: ' encima', group: 'Toppings' },
     { name: 'Listo', em: 'Listo,', rest: ' es tuyo', group: 'Tu rol' },
   ];
@@ -40,6 +42,8 @@ function initBuilder(root: HTMLElement) {
 
   const state = {
     step: 0,
+    // El primero es el incluido en el precio: arranca elegido.
+    filling: fillings[0] as Filling,
     cover: null as Cover | null,
     tops: [] as Topping[],
     busy: false,
@@ -48,7 +52,7 @@ function initBuilder(root: HTMLElement) {
   };
 
   /* ---------- Carga diferida ---------- */
-  // Al acercarse la sección: rol base, coberturas y chorros. Las piezas de los toppings y
+  // Al acercarse la sección: rol base, rellenos (la primera elección), coberturas y chorros. Las piezas de los toppings y
   // sus muestras esperan a la primera cobertura elegida (llegan mientras cae el chorro),
   // para no sumar su peso a la primera carga de la portada.
   let stage: RollStage | null = null;
@@ -57,6 +61,7 @@ function initBuilder(root: HTMLElement) {
     if (stage) return stage;
     stage = createRollStage(svg, { reducedMotion: still });
     base.setAttribute('href', base.dataset.src!);
+    preloadImages(fillings.map((f) => f.layer));
     preloadImages(covers.flatMap((c) => [c.layer, c.stream]));
     paintSwatches();
     root.dataset.ready = 'true';
@@ -112,6 +117,14 @@ function initBuilder(root: HTMLElement) {
       }
     })();
   }
+  const chooseFilling = (f: Filling) =>
+    locked(async (s) => {
+      if (state.filling === f) return;
+      state.filling = f;
+      render();
+      // Con cobertura puesta solo cambia la espiral: la cobertura tapa casi todo y no se vuelve a verter.
+      await s.setFilling(f.layer);
+    });
   const chooseCover = (c: Cover) =>
     locked(async (s) => {
       if (state.cover === c) return;
@@ -141,14 +154,16 @@ function initBuilder(root: HTMLElement) {
     locked(async (s) => {
       state.tops = [];
       state.cover = null;
+      state.filling = fillings[0];
       go(0);
       await s.lift();
       await s.clear();
+      await s.setFilling(fillings[0].layer);
     });
 
   function addToOrder() {
     if (!state.cover) return;
-    cartStore.add({ kind: 'custom', coverId: state.cover.id, toppingIds: state.tops.map((t) => t.id) });
+    cartStore.add({ kind: 'custom', fillingId: state.filling.id, coverId: state.cover.id, toppingIds: state.tops.map((t) => t.id) });
     state.addedUntil = performance.now() + ADDED_MS;
     status.textContent = 'Agregado al pedido';
     seeOrder.hidden = false;
@@ -180,18 +195,19 @@ function initBuilder(root: HTMLElement) {
   }
 
   // La acción queda fijada al crear el botón: no depende del paso en que se toque.
-  function optionButton<T extends Cover | Topping>(item: T, pick: (item: T) => void, kind: 'cover' | 'topping') {
+  function optionButton<T extends Filling | Cover | Topping>(item: T, pick: (item: T) => void, kind: 'filling' | 'cover' | 'topping') {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'opt';
     b.dataset.id = item.id;
+    b.dataset.kind = kind;
     const swatch = document.createElement('i');
     swatch.dataset.swatch = item.swatch;
     swatch.dataset.kind = kind;
     const name = document.createElement('b');
     name.textContent = item.name;
     const price = document.createElement('small');
-    price.textContent = `+ ${formatSoles(item.price)}`;
+    price.textContent = item.price === 0 ? 'Incluido' : `+ ${formatSoles(item.price)}`;
     const text = document.createElement('span');
     text.className = 'txt';
     text.append(name, ' ', price);
@@ -226,7 +242,7 @@ function initBuilder(root: HTMLElement) {
     title.replaceChildren(span);
     options.setAttribute('aria-label', step.group);
     options.inert = false;
-    if (state.step === 2) {
+    if (state.step === 3) {
       const p = document.createElement('p');
       p.className = 'ready-text';
       p.textContent = `Lo horneamos a pedido y te lo llevamos ${deliveryDays()}.`;
@@ -234,8 +250,10 @@ function initBuilder(root: HTMLElement) {
     } else {
       options.replaceChildren(
         ...(state.step === 0
-          ? covers.map((c) => optionButton(c, chooseCover, 'cover'))
-          : toppings.map((t) => optionButton(t, toggleTop, 'topping'))),
+          ? fillings.map((f) => optionButton(f, chooseFilling, 'filling'))
+          : state.step === 1
+            ? covers.map((c) => optionButton(c, chooseCover, 'cover'))
+            : toppings.map((t) => optionButton(t, toggleTop, 'topping'))),
       );
       paintSwatches();
     }
@@ -244,8 +262,8 @@ function initBuilder(root: HTMLElement) {
 
   // Sin cobertura se muestra el precio del rol solo, como en la prueba.
   function total() {
-    if (!state.cover) return catalog.baseRollPrice;
-    return unitPrice({ kind: 'custom', coverId: state.cover.id, toppingIds: state.tops.map((t) => t.id) }, catalog);
+    if (!state.cover) return catalog.baseRollPrice + state.filling.price;
+    return unitPrice({ kind: 'custom', fillingId: state.filling.id, coverId: state.cover.id, toppingIds: state.tops.map((t) => t.id) }, catalog);
   }
 
   // Precio con dígitos que ruedan; el texto real va en una región que el lector anuncia.
@@ -286,7 +304,7 @@ function initBuilder(root: HTMLElement) {
 
   let shownList = '';
   function paintList() {
-    const rows = [state.cover, ...state.tops].filter((r): r is Cover | Topping => !!r);
+    const rows = [state.filling, state.cover, ...state.tops].filter((r): r is Filling | Cover | Topping => !!r);
     const key = rows.map((r) => r.id).join();
     if (key === shownList) return;
     shownList = key;
@@ -297,7 +315,7 @@ function initBuilder(root: HTMLElement) {
         const name = document.createElement('span');
         name.textContent = r.name;
         li.append(name);
-        if (r !== state.cover) {
+        if (r !== state.cover && r !== state.filling) {
           const x = document.createElement('button');
           x.type = 'button';
           x.textContent = '×';
@@ -327,39 +345,46 @@ function initBuilder(root: HTMLElement) {
     const full = state.tops.length >= max;
     options.querySelectorAll<HTMLButtonElement>('.opt').forEach((b) => {
       const id = b.dataset.id;
-      const pressed = state.cover?.id === id || state.tops.some((t) => t.id === id);
+      // Los ids se repiten entre grupos (Nutella es relleno y cobertura): se compara por tipo.
+      const kind = b.dataset.kind;
+      const pressed =
+        kind === 'filling' ? state.filling.id === id : kind === 'cover' ? state.cover?.id === id : state.tops.some((t) => t.id === id);
       b.setAttribute('aria-pressed', String(pressed));
       // Lleno: los que no están elegidos se desactivan y se explica por qué.
-      const blocked = state.step === 1 && full && !pressed;
+      const blocked = kind === 'topping' && full && !pressed;
       b.disabled = blocked;
       if (blocked) b.setAttribute('aria-describedby', 'rb-limit');
       else b.removeAttribute('aria-describedby');
       if (state.busy) b.setAttribute('aria-disabled', 'true');
       else b.removeAttribute('aria-disabled');
     });
-    const showLimit = state.step === 1 && full;
+    const showLimit = state.step === 2 && full;
     limit.hidden = !showLimit;
     limit.textContent = showLimit ? `Máximo ${max} toppings` : '';
 
     paintPrice();
     const added = performance.now() < state.addedUntil;
-    cta.disabled = !added && !state.cover;
+    // El relleno ya viene elegido: el paso 0 siempre puede seguir.
+    const needsCover = state.step > 0 && !state.cover;
+    cta.disabled = !added && needsCover;
     cta.textContent = added
       ? 'Agregado ✓'
-      : !state.cover
-        ? 'Elige una cobertura'
-        : ['Sigue: toppings', 'Sigue: ver mi rol', 'Agregar al pedido'][state.step];
+      : state.step === 0
+        ? 'Sigue: cobertura'
+        : needsCover
+          ? 'Elige una cobertura'
+          : ['', 'Sigue: toppings', 'Sigue: ver mi rol', 'Agregar al pedido'][state.step];
     paintList();
     stepButtons.forEach((b, i) => {
-      b.disabled = i > 0 && !state.cover;
+      b.disabled = i > 1 && !state.cover;
       if (i === state.step) b.setAttribute('aria-current', 'step');
       else b.removeAttribute('aria-current');
     });
   }
 
   cta.addEventListener('click', () => {
-    if (performance.now() < state.addedUntil || !state.cover) return;
-    if (state.step < 2) go(state.step + 1);
+    if (performance.now() < state.addedUntil || (state.step > 0 && !state.cover)) return;
+    if (state.step < 3) go(state.step + 1);
     else addToOrder();
   });
   again.addEventListener('click', reset);

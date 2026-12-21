@@ -2,12 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { catalog } from '../../src/data/catalog';
 import { storeSettings } from '../../src/data/store-settings';
 
-const products = [...catalog.covers, ...catalog.toppings, ...catalog.flavors];
+// El proyecto no trae @types/node: el módulo de Node se usa con un tipo mínimo.
+const { existsSync } = (await import('node:fs' as string)) as { existsSync: (path: URL) => boolean };
+
+const products = [...catalog.fillings, ...catalog.covers, ...catalog.toppings, ...catalog.flavors];
 
 describe('catalog', () => {
-  it('tiene ids únicos en todo el catálogo', () => {
-    const ids = products.map((p) => p.id);
-    expect(new Set(ids).size).toBe(ids.length);
+  // Un relleno y una cobertura pueden llamarse igual (Nutella): los ids son únicos dentro de cada lista.
+  it('tiene ids únicos en cada lista del catálogo', () => {
+    for (const list of [catalog.fillings, catalog.covers, catalog.toppings, catalog.flavors]) {
+      const ids = list.map((p) => p.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
   });
 
   it('todo precio es entero mayor o igual a 0', () => {
@@ -15,6 +21,16 @@ describe('catalog', () => {
       expect(Number.isInteger(p.price)).toBe(true);
       expect(p.price).toBeGreaterThanOrEqual(0);
     }
+  });
+
+  it('el primer relleno es el incluido: precio 0 y disponible', () => {
+    expect(catalog.fillings[0].price).toBe(0);
+    expect(catalog.fillings[0].available).toBe(true);
+  });
+
+  it('las imágenes de rellenos y coberturas existen en public/', () => {
+    const files = [...catalog.fillings.map((f) => f.layer), ...catalog.covers.flatMap((c) => [c.layer, c.stream])];
+    for (const f of files) expect(existsSync(new URL(`../../public${f}`, import.meta.url)), f).toBe(true);
   });
 
   it('hay al menos una cobertura disponible', () => {

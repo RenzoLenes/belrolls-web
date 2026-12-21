@@ -2,8 +2,8 @@
 
 Uso: uv run --no-project --with pillow --with numpy --with scipy python scripts/build-layers.py
 
-- Limpia la transparencia de base y coberturas, aclara el frosting y escala de 1254 a 1000.
-- Termina con error si la silueta de una cobertura difiere del rol base en más de 1 %.
+- Limpia la transparencia de base, rellenos y coberturas, aclara el frosting y escala de 1254 a 1000.
+- Termina con error si la silueta de una cobertura o un relleno difiere del rol base en más de 1 %.
 - Recorta los chorros a 120 x 800 y corta las hojas de toppings en piezas sueltas.
 """
 import sys
@@ -19,6 +19,7 @@ OUT = ROOT / 'public' / 'builder'
 CANVAS = 1000
 MAX_SILHOUETTE_DIFF = 0.01
 COVERS = ['frosting', 'nutella', 'manjar', 'maracumango']
+FILLINGS = ['chocolate', 'nutella', 'manjar']
 SHEETS = [('fresas', 'fresa', 5), ('arandanos', 'arandano', 10), ('pecanas', 'pecana', 12), ('oreo', 'oreo', 12)]
 PIECE_MAX = 320
 
@@ -76,6 +77,15 @@ def build_covers():
         if n == 'frosting':
             im = lighten_frosting(im, base_raw)
         save_webp(to_canvas(im), OUT / f'{n}.webp', 90)
+    for n in FILLINGS:
+        im = clean_alpha(load(f'fill-{n}'))
+        diff = (im[..., 3] >= 128) != base_mask
+        ratio = diff.sum() / base_mask.sum()
+        print(f'fill-{n}: silueta difiere {ratio:.2%}')
+        if ratio > MAX_SILHOUETTE_DIFF:
+            print(f'ERROR: la silueta de fill-{n} difiere más de {MAX_SILHOUETTE_DIFF:.0%} del rol base', file=sys.stderr)
+            ok = False
+        save_webp(to_canvas(im), OUT / f'fill-{n}.webp', 90)
     return ok
 
 

@@ -14,10 +14,11 @@ function find<T extends { id: string }>(list: T[], id: string, what: string): T 
 
 export function unitPrice(spec: RollSpec, catalog: Catalog): number {
   if (spec.kind === 'flavor') return find(catalog.flavors, spec.flavorId, 'sabor').price;
+  const filling = find(catalog.fillings, spec.fillingId, 'relleno');
   const cover = find(catalog.covers, spec.coverId, 'cobertura');
   return spec.toppingIds.reduce(
     (sum, id) => sum + find(catalog.toppings, id, 'topping').price,
-    catalog.baseRollPrice + cover.price,
+    catalog.baseRollPrice + filling.price + cover.price,
   );
 }
 
@@ -35,12 +36,15 @@ export function rollsUntilFreeShipping(cart: Cart, settings: StoreSettings): num
 
 export function describeRoll(spec: RollSpec, catalog: Catalog): string {
   if (spec.kind === 'flavor') return find(catalog.flavors, spec.flavorId, 'sabor').name;
+  const filling = find(catalog.fillings, spec.fillingId, 'relleno');
   const cover = find(catalog.covers, spec.coverId, 'cobertura');
+  // El relleno incluido (precio 0) no se nombra.
+  const head = filling.price > 0 ? `${cover.name}, relleno de ${filling.name.toLowerCase()}` : cover.name;
   // Orden del catálogo, sin importar el orden elegido.
   const names = catalog.toppings
     .filter((t) => spec.toppingIds.includes(t.id))
     .map((t) => t.name.toLowerCase());
-  if (names.length === 0) return `Rol armado: ${cover.name}`;
+  if (names.length === 0) return `Rol armado: ${head}`;
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
-  return `Rol armado: ${cover.name} con ${list}`;
+  return `Rol armado: ${head}${filling.price > 0 ? ',' : ''} con ${list}`;
 }

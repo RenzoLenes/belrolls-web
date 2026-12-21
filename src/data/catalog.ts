@@ -15,6 +15,11 @@ export interface Drip {
   time: number;
 }
 
+export interface Filling extends Product {
+  swatch: string;
+  layer: string; // rol base con ese relleno en la espiral
+}
+
 export interface Cover extends Product {
   layer: string;
   stream: string;
@@ -50,6 +55,7 @@ export interface Catalog {
   isSample: boolean;
   baseRollPrice: number;
   maxToppings: number;
+  fillings: Filling[]; // el primero es el incluido en el precio base
   covers: Cover[];
   toppings: Topping[];
   flavors: Flavor[];
@@ -72,6 +78,40 @@ export const catalog: Catalog = {
   isSample: true,
   baseRollPrice: 1200,
   maxToppings: 3,
+  fillings: [
+    {
+      id: 'canela',
+      name: 'Canela clásica',
+      price: 0,
+      available: true,
+      swatch: 'radial-gradient(circle at 35% 30%,#d9a066,#a8662f 55%,#7a4219)',
+      layer: '/builder/base.webp',
+    },
+    {
+      id: 'nutella',
+      name: 'Nutella',
+      price: 300,
+      available: true,
+      swatch: 'radial-gradient(circle at 35% 30%,#9a6a48,#5c3420 55%,#33190c)',
+      layer: '/builder/fill-nutella.webp',
+    },
+    {
+      id: 'manjar',
+      name: 'Manjar',
+      price: 200,
+      available: true,
+      swatch: 'radial-gradient(circle at 35% 30%,#e8b567,#c98a3a 55%,#a5681f)',
+      layer: '/builder/fill-manjar.webp',
+    },
+    {
+      id: 'chocolate',
+      name: 'Chocolate',
+      price: 300,
+      available: true,
+      swatch: 'radial-gradient(circle at 35% 30%,#5a2f22,#2a0f08 55%,#140603)',
+      layer: '/builder/fill-chocolate.webp',
+    },
+  ],
   covers: [
     {
       id: 'frosting',

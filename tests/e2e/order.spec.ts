@@ -5,10 +5,10 @@ import { expect, test, type Page } from '@playwright/test';
 const LIMA_SUNDAY = new Date('2026-12-20T13:00:00-05:00');
 const LIMA_WEDNESDAY = new Date('2026-12-23T13:00:00-05:00');
 
-const nutella = { kind: 'custom', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] };
+const nutella = { kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] };
 const choco = { kind: 'flavor', flavorId: 'chocolucuma' };
 const line = (spec: typeof nutella | typeof choco, qty: number) => ({
-  key: spec.kind === 'flavor' ? `flavor:${(spec as typeof choco).flavorId}` : 'custom:nutella:fresas,pecanas',
+  key: spec.kind === 'flavor' ? `flavor:${(spec as typeof choco).flavorId}` : 'custom:canela:nutella:fresas,pecanas',
   qty,
   spec,
 });
@@ -280,6 +280,9 @@ test('«Ver mi pedido» del armador abre el panel', async ({ page }) => {
   await section.scrollIntoViewIfNeeded();
   await expect(section).toHaveAttribute('data-ready', 'true');
   const cta = section.locator('[data-cta]');
+  await section.getByRole('button', { name: /^Manjar/ }).click();
+  await cta.click();
+  await expect(section.locator('[data-options]')).toHaveAttribute('aria-label', 'Coberturas');
   await section.getByRole('button', { name: /^Nutella/ }).click();
   await cta.click();
   await cta.click();
@@ -287,7 +290,9 @@ test('«Ver mi pedido» del armador abre el panel', async ({ page }) => {
   await section.getByRole('button', { name: 'Ver mi pedido' }).click();
   const dialog = page.getByRole('dialog', { name: 'Tu pedido' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('listitem')).toContainText('Rol armado: Nutella');
+  // Un relleno de pago aparece en el texto de la línea y en su precio (12 + 2 + 3 = S/ 17.00).
+  await expect(dialog.getByRole('listitem')).toContainText('Rol armado: Nutella, relleno de manjar');
+  await expect(dialog.getByRole('listitem')).toContainText('S/ 17.00');
 });
 
 test.describe('portapapeles', () => {
