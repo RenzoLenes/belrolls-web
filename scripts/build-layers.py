@@ -21,9 +21,9 @@ CANVAS = 1000
 MAX_SILHOUETTE_DIFF = 0.01
 COVERS = [
     'caramelo', 'chocolate', 'manjar', 'crocante-manzana', 'tres-leches', 'arandano',
-    'fresa', 'frosting', 'avellana', 'nutella', 'lucuma', 'pistacho',
+    'fresa', 'frosting', 'nutella', 'lucuma', 'pistacho',
 ]
-FILLINGS = ['chocolate', 'manjar', 'manzana', 'arandano', 'durazno', 'limon', 'avellana', 'nutella', 'lucuma', 'pistacho']
+FILLINGS = ['chocolate', 'manjar', 'manzana', 'arandano', 'durazno', 'limon', 'nutella', 'lucuma', 'pistacho']
 SHEETS = [
     ('chispas-chocolate', 'chispas-chocolate', 12),
     ('fresas', 'fresa', 5),
