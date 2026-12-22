@@ -19,7 +19,7 @@ test('la portada lleva a «Arma tu rol» y a los sabores', async ({ page }) => {
   await expect(page.locator('#arma-tu-rol')).toHaveCount(1);
   await expect(page.locator('#sabores')).toHaveCount(1);
   await expect(hero).toContainText('Entregas lunes, miércoles y viernes');
-  await expect(hero).toContainText('Envío gratis desde 3 roles');
+  await expect(hero).toContainText('Envío gratis desde S/ 35');
 });
 
 test('el rol de la portada se pide primero y con medidas', async ({ page }) => {

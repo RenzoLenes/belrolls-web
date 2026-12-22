@@ -68,7 +68,7 @@ const SHAPES: Record<Flavor['shape'], string> = {
           <div class="photo">
             <Picture
               src={flavorImage(flavor.image)}
-              alt={`Rol de ${flavor.name.toLowerCase()}`}
+              alt={`Rol de canela: ${flavor.name}`}
               formats={['avif']}
               fallbackFormat="webp"
               widths={[180, 270, 360, 440]}
@@ -216,7 +216,10 @@ const SHAPES: Record<Flavor['shape'], string> = {
     color: var(--crema);
     font: 600 14px / 1.15 var(--font-text);
     text-align: center;
-    white-space: nowrap;
+    /* Los nombres largos («Pecanas con salsa de caramelo») bajan a dos líneas sin salirse del sabor. */
+    width: max-content;
+    max-width: 100%;
+    text-wrap: balance;
   }
 
   .plus {

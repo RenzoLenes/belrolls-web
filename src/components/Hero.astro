@@ -6,9 +6,10 @@ import { Picture } from 'astro:assets';
 import heroRolls from '../assets/hero/hero-rolls.png';
 import { storeSettings } from '../data/store-settings';
 import { formatWeekdays } from '../lib/delivery';
+import { formatSolesShort } from '../lib/pricing';
 
 const days = formatWeekdays(storeSettings.deliveryWeekdays);
-const freeFrom = storeSettings.freeShippingFrom;
+const freeFrom = formatSolesShort(storeSettings.freeShippingMin);
 ---
 
 <section class="hero" data-hero aria-labelledby="hero-title">
@@ -48,7 +49,7 @@ const freeFrom = storeSettings.freeShippingFrom;
 
   <p class="info">
     <span>Entregas {days}</span>
-    <span>Envío gratis desde {freeFrom} roles</span>
+    <span>Envío gratis desde {freeFrom}</span>
   </p>
 </section>
 

@@ -64,7 +64,7 @@ describe('recuperación', () => {
     const raw = serializeCart(addRoll(addRoll([], choco), custom(['fresas'])));
     const { cart, removed } = restoreCart(raw, cat);
     expect(cart).toHaveLength(1);
-    expect(removed).toEqual(['Chocolúcuma']);
+    expect(removed).toEqual(['Lúcuma con chocolate']);
   });
   it('retira coberturas y toppings no disponibles', () => {
     const cat: Catalog = {

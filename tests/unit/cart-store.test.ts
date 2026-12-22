@@ -69,7 +69,7 @@ describe('cartStore', () => {
     const storage = memoryStorage({ 'belrolls-cart': serializeCart(addRoll(addRoll([], roll), choco)) });
     const store = createCartStore({ storage: () => storage, catalog: () => cat });
     expect(store.get()).toEqual([{ key: lineKey(roll), qty: 1, spec: roll }]);
-    expect(store.removedOnLoad).toEqual(['Chocolúcuma']);
+    expect(store.removedOnLoad).toEqual(['Lúcuma con chocolate']);
   });
 
   it('no guarda la especificación por referencia', () => {

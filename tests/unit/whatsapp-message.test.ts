@@ -18,10 +18,10 @@ describe('mensaje de WhatsApp', () => {
       [
         '¡Hola, Belrolls! Quiero hacer este pedido:',
         '',
-        '2 x Rol armado: Nutella con fresas y pecanas (S/ 21.00 c/u)',
-        '1 x Chocolúcuma (S/ 15.00)',
+        '2 x Rol armado: Nutella con fresas y pecanas (S/ 25.00 c/u)',
+        '1 x Lúcuma con chocolate (S/ 21.00)',
         '',
-        'Total: S/ 57.00 + envío gratis',
+        'Total: S/ 71.00 + envío gratis',
         'Entrega: miércoles 23 de diciembre',
         'Nombre: Ana',
         'Distrito: Miraflores',
@@ -32,15 +32,20 @@ describe('mensaje de WhatsApp', () => {
   it('un rol con relleno de pago lo nombra y lo cobra', () => {
     const filled: Cart = [{ key: 'a', qty: 1, spec: { kind: 'custom', fillingId: 'nutella', coverId: 'frosting', toppingIds: ['fresas'] } }];
     const msg = buildOrderMessage(filled, details, catalog, storeSettings);
-    expect(msg).toContain('1 x Rol armado: Frosting, relleno de nutella, con fresas (S/ 20.00)');
-    expect(msg).toContain('Total: S/ 20.00');
+    expect(msg).toContain('1 x Rol armado: Frosting, relleno de nutella, con fresas (S/ 24.00)');
+    expect(msg).toContain('Total: S/ 24.00');
   });
 
-  it('con 2 roles el envío es por coordinar', () => {
-    const two: Cart = [{ key: 'a', qty: 2, spec: nutella }];
-    expect(buildOrderMessage(two, details, catalog, storeSettings)).toContain(
-      'Total: S/ 42.00 + envío por coordinar',
+  it('con menos de S/ 35 el envío es por coordinar', () => {
+    const one: Cart = [{ key: 'a', qty: 1, spec: nutella }];
+    expect(buildOrderMessage(one, details, catalog, storeSettings)).toContain(
+      'Total: S/ 25.00 + envío por coordinar',
     );
+  });
+
+  it('con S/ 35 o más el envío es gratis', () => {
+    const two: Cart = [{ key: 'a', qty: 2, spec: nutella }];
+    expect(buildOrderMessage(two, details, catalog, storeSettings)).toContain('Total: S/ 50.00 + envío gratis');
   });
 
   it('agrega la dedicatoria al final', () => {

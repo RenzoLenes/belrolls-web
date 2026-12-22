@@ -6,6 +6,11 @@ export function formatSoles(cents: number): string {
   return `S/ ${(cents / 100).toFixed(2)}`;
 }
 
+// Para textos corridos: «S/ 35» si no hay céntimos, si no igual que formatSoles.
+export function formatSolesShort(cents: number): string {
+  return cents % 100 === 0 ? `S/ ${cents / 100}` : formatSoles(cents);
+}
+
 function find<T extends { id: string }>(list: T[], id: string, what: string): T {
   const item = list.find((x) => x.id === id);
   if (!item) throw new Error(`Producto desconocido (${what}): ${id}`);
@@ -30,8 +35,9 @@ export function rollCount(cart: Cart): number {
   return cart.reduce((sum, line) => sum + line.qty, 0);
 }
 
-export function rollsUntilFreeShipping(cart: Cart, settings: StoreSettings): number {
-  return Math.max(0, settings.freeShippingFrom - rollCount(cart));
+// Céntimos que faltan para el envío gratis; 0 si ya lo tiene.
+export function amountUntilFreeShipping(cart: Cart, catalog: Catalog, settings: StoreSettings): number {
+  return Math.max(0, settings.freeShippingMin - cartTotal(cart, catalog));
 }
 
 export function describeRoll(spec: RollSpec, catalog: Catalog): string {

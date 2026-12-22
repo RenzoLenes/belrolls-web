@@ -28,7 +28,7 @@ test('el relleno incluido viene elegido y el botón dice «Sigue: cobertura»', 
   await expect(option(page, 'Nutella')).toContainText('+ S/ 3.00');
   await expect(cta).toBeEnabled();
   await expect(cta).toHaveText('Sigue: cobertura');
-  await expect(section.locator('[data-price-text]')).toHaveText('S/ 12.00');
+  await expect(section.locator('[data-price-text]')).toHaveText('S/ 16.00');
   await expect(section.getByRole('button', { name: 'Cobertura', exact: true })).toBeEnabled();
   await expect(section.getByRole('button', { name: 'Toppings', exact: true })).toBeDisabled();
 });
@@ -49,12 +49,12 @@ test('elegir Nutella de relleno suma S/ 3.00 y cambia la espiral', async ({ page
   await option(page, 'Nutella').click();
   await expect(option(page, 'Nutella')).toHaveAttribute('aria-pressed', 'true');
   await expect(option(page, 'Canela clásica')).toHaveAttribute('aria-pressed', 'false');
-  await expect(price).toHaveText('S/ 15.00');
+  await expect(price).toHaveText('S/ 19.00');
   await expect(section.locator('[data-stage] image[href$="/builder/fill-nutella.webp"]')).toHaveCount(1);
   // Manjar reemplaza a Nutella: el precio es el del relleno elegido, no la suma de ambos.
   await expect(section).toHaveAttribute('data-busy', 'false');
   await option(page, 'Manjar').click();
-  await expect(price).toHaveText('S/ 14.00');
+  await expect(price).toHaveText('S/ 18.00');
   await expect(section.locator('[data-stage] image[href$="/builder/fill-manjar.webp"]')).toHaveCount(1);
   await expect(section.locator('[data-stage] image[href$="/builder/fill-nutella.webp"]')).toHaveCount(0);
 });
@@ -69,14 +69,14 @@ test('volver al paso Relleno quita la cobertura y los toppings', async ({ page }
   await expect(section.locator('[data-options]')).toHaveAttribute('aria-label', 'Toppings');
   await option(page, 'Fresas').click();
   await expect(section).toHaveAttribute('data-busy', 'false', { timeout: 15_000 });
-  await expect(price).toHaveText('S/ 20.00');
+  await expect(price).toHaveText('S/ 24.00');
 
   await section.getByRole('button', { name: 'Relleno', exact: true }).click();
   await expect(section.locator('[data-options]')).toHaveAttribute('aria-label', 'Rellenos');
   await expect(section).toHaveAttribute('data-busy', 'false', { timeout: 15_000 });
   await expect(section.locator('[data-stage] [data-cover]')).toHaveCount(0);
   await expect(section.locator('[data-stage] [data-top]')).toHaveCount(0);
-  await expect(price).toHaveText('S/ 15.00');
+  await expect(price).toHaveText('S/ 19.00');
   await expect(section.locator('[data-list] li')).toHaveText(['Relleno de Nutella']);
   await expect(option(page, 'Nutella')).toHaveAttribute('aria-pressed', 'true');
   await expect(section.locator('[data-cta]')).toHaveText('Sigue: cobertura');
@@ -84,19 +84,19 @@ test('volver al paso Relleno quita la cobertura y los toppings', async ({ page }
   await expect(section.getByRole('button', { name: 'Listo', exact: true })).toBeDisabled();
 });
 
-test('Nutella con fresas y pecanas cuesta S/ 21.00', async ({ page }) => {
+test('Nutella con fresas y pecanas cuesta S/ 25.00', async ({ page }) => {
   const section = await openBuilder(page);
   const price = section.locator('[data-price-text]');
-  await expect(price).toHaveText('S/ 12.00');
+  await expect(price).toHaveText('S/ 16.00');
   await toCover(page);
   await option(page, 'Nutella').click();
   await expect(option(page, 'Nutella')).toHaveAttribute('aria-pressed', 'true');
-  await expect(price).toHaveText('S/ 15.00');
+  await expect(price).toHaveText('S/ 19.00');
   await section.locator('[data-cta]').click();
   await option(page, 'Fresas').click();
   await option(page, 'Pecanas').click();
-  await expect(price).toHaveText('S/ 21.00');
-  await expect(section.locator('[data-price]')).toHaveAttribute('data-value', '21.00');
+  await expect(price).toHaveText('S/ 25.00');
+  await expect(section.locator('[data-price]')).toHaveAttribute('data-value', '25.00');
   await expect(section.locator('[data-stage] [data-cover="nutella"]')).toHaveCount(1);
   await expect(section.locator('[data-stage] [data-top="pecanas"]').first()).toBeAttached();
 });
@@ -142,7 +142,7 @@ test('«Agregar al pedido» guarda la línea y deja el rol en blanco', async ({ 
   // Vuelve al paso Relleno, con el relleno incluido y sin cobertura ni toppings.
   await expect(cta).toHaveText('Sigue: cobertura');
   await expect(cta).toBeEnabled();
-  await expect(section.locator('[data-price-text]')).toHaveText('S/ 12.00');
+  await expect(section.locator('[data-price-text]')).toHaveText('S/ 16.00');
   await expect(section.locator('[data-stage] [data-cover]')).toHaveCount(0);
   await expect(section.locator('[data-stage] [data-top]')).toHaveCount(0);
   await expect(option(page, 'Canela clásica')).toHaveAttribute('aria-pressed', 'true');
@@ -184,10 +184,10 @@ test('si la imagen de una cobertura no carga, el precio y el paso siguiente func
   const section = await openBuilder(page);
   await toCover(page);
   await option(page, 'Nutella').click();
-  await expect(section.locator('[data-price-text]')).toHaveText('S/ 15.00');
+  await expect(section.locator('[data-price-text]')).toHaveText('S/ 19.00');
   await section.locator('[data-cta]').click();
   await option(page, 'Fresas').click();
-  await expect(section.locator('[data-price-text]')).toHaveText('S/ 18.00');
+  await expect(section.locator('[data-price-text]')).toHaveText('S/ 22.00');
   await expect(section.locator('[data-cta]')).toHaveText('Sigue: ver mi rol');
 });
 
@@ -247,9 +247,9 @@ test('tocar una opción que se va durante el cambio de paso no traba el armador'
     s.querySelector<HTMLButtonElement>('[data-cta]')!.click();
     old.click();
   });
-  await expect(price).toHaveText('S/ 14.00');
+  await expect(price).toHaveText('S/ 18.00');
   await option(page, 'Fresas').click();
-  await expect(price).toHaveText('S/ 17.00');
+  await expect(price).toHaveText('S/ 21.00');
 
   // Y al revés: vuelta a Cobertura con un toque a un topping que se está yendo.
   await expect(section).toHaveAttribute('data-busy', 'false');
@@ -259,9 +259,9 @@ test('tocar una opción que se va durante el cambio de paso no traba el armador'
     [...s.querySelectorAll<HTMLButtonElement>('[data-steps] button')].find((b) => b.textContent === 'Cobertura')!.click();
     old.click();
   });
-  await expect(price).toHaveText('S/ 20.00');
+  await expect(price).toHaveText('S/ 24.00');
   await option(page, 'Maracumango').click();
-  await expect(price).toHaveText('S/ 21.00');
+  await expect(price).toHaveText('S/ 25.00');
   await expect(option(page, 'Maracumango')).toHaveAttribute('aria-pressed', 'true');
   // Levantar, verter y volver a soltar fresas y oreo toma unos 6,5 s.
   await expect(section).toHaveAttribute('data-busy', 'false', { timeout: 15_000 });
@@ -284,12 +284,12 @@ test('si la imagen de un relleno no carga, la elección vuelve al relleno anteri
   await expect(section).toHaveAttribute('data-busy', 'false');
   await expect(option(page, 'Canela clásica')).toHaveAttribute('aria-pressed', 'true');
   await expect(option(page, 'Nutella')).toHaveAttribute('aria-pressed', 'false');
-  await expect(section.locator('[data-price-text]')).toHaveText('S/ 12.00');
+  await expect(section.locator('[data-price-text]')).toHaveText('S/ 16.00');
   await expect(section.locator('[data-list] li')).toHaveText(['Relleno de Canela clásica']);
 });
 
 test('sin rellenos disponibles el armador sigue con el incluido', async ({ page }) => {
-  await page.route('http://localhost:4321/', async (route) => {
+  await page.route((url) => url.pathname === '/', async (route) => {
     const response = await route.fetch();
     const body = (await response.text()).replace(
       /(<script[^>]*id="store-data"[^>]*>)([\s\S]*?)(<\/script>)/,
@@ -306,6 +306,6 @@ test('sin rellenos disponibles el armador sigue con el incluido', async ({ page 
   await expect(section.locator('[data-cta]')).toHaveText('Sigue: cobertura');
   await toCover(page);
   await option(page, 'Frosting').click();
-  await expect(section.locator('[data-price-text]')).toHaveText('S/ 14.00');
+  await expect(section.locator('[data-price-text]')).toHaveText('S/ 18.00');
   await expect(section).toHaveAttribute('data-busy', 'false', { timeout: 15_000 });
 });

@@ -52,7 +52,7 @@ describe('pnpm check:launch', () => {
       'Arma o elige',
       'Revisa tu pedido',
       'Confirma por WhatsApp',
-      'Chocolúcuma',
+      'Lúcuma con chocolate',
     ]) {
       expect(out).toContain(text);
     }
