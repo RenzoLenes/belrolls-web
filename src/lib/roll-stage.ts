@@ -1,11 +1,16 @@
-import type { Cover, Topping } from '../data/catalog';
+import type { Cover, Filling, Topping } from '../data/catalog';
 
 // Escena del armador (porte de la prueba aprobada, commit 3758af9). Cada cobertura es una capa que se revela
 // con una máscara líquida bajo un chorro; cada topping es un grupo de piezas que caen una
-// por una. No sabe de precios ni de pedido: solo dibuja lo que le piden.
+// por una. El relleno entra con una manga pastelera por el centro de la espiral.
+// No sabe de precios ni de pedido: solo dibuja lo que le piden.
+
+// Lo que la escena usa de un relleno: la espiral y, si se inyecta, la imagen final y la manga.
+export type FillingArt = Pick<Filling, 'layer' | 'piped' | 'bag'>;
+
 export interface RollStage {
-  // false si la imagen no cargó y la escena quedó como estaba.
-  setFilling(src: string): Promise<boolean>;
+  // false si alguna imagen no cargó y la escena quedó como estaba.
+  setFilling(filling: FillingArt): Promise<boolean>;
   pour(cover: Cover): Promise<void>;
   drop(topping: Topping): Promise<void>;
   lift(toppingId?: string): Promise<void>;
@@ -19,12 +24,27 @@ const POUR = { x: 478, y: 395, cx: 490, cy: 470, rx: 376, ry: 232 };
 // Chorro: la imagen (120 × 800) se recorta arriba de la punta redondeada y se repite en dos
 // copias espejadas que bajan; se estira a lo ancho para cubrir el contorno irregular.
 const STREAM = { srcW: 120, srcH: 800, cropH: 700, width: 330, speed: 0.95 };
+// Manga pastelera (porte de la prueba aprobada «prueba-inyectado»), sobre el mismo lienzo.
+// Centro de la espiral, donde entra la boquilla, y cuánto se hunde en el pan.
+const INJECT = { x: 476, y: 382, depth: 46 };
+// La imagen (420 × 1008, cuadro completo) se dibuja a 210 × 504. La punta medida queda en
+// (103.8, 492.5); se ancla unos 5 px más arriba, en la boca de la boquilla, como en la prueba.
+const BAG = { w: 210, h: 504, tipX: 103.6, tipY: 487, tilt: 10 };
+// El rol se hincha desde su base.
+const PUFF = { x: 495, y: 880 };
+// Tiempos en ms: baja, entra, aprieta, sale despacio y se va (unos 2,3 s en total).
+const BAG_MS = { enter: 320, insert: 240, squeeze: 950, pull: 480, leave: 280 };
+// Volver al rol solo antes de inyectar otro relleno, y al elegir el incluido.
+const UNFILL_MS = 250;
+const PLAIN_MS = 400;
 // Si una imagen tarda más que esto, la escena sigue sin esperarla.
 const LOAD_TIMEOUT = 8000;
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const easeIn3 = (t: number) => t * t * t;
+const easeInOut3 = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 type Attrs = Record<string, string | number>;
 function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Attrs = {}, parent?: Element): SVGElementTagNameMap[K] {
@@ -64,8 +84,10 @@ export function preloadImages(srcs: string[]): void {
 
 let stageCount = 0;
 
-export function createRollStage(svg: SVGSVGElement, options: { reducedMotion: boolean }): RollStage {
+// plain: el rol sin relleno que la página pinta debajo de la escena.
+export function createRollStage(svg: SVGSVGElement, options: { reducedMotion: boolean; plain: string }): RollStage {
   const still = options.reducedMotion;
+  const plain = options.plain;
   const prefix = `rs${++stageCount}`;
 
   const defs = el('defs', {}, svg);
@@ -74,9 +96,24 @@ export function createRollStage(svg: SVGSVGElement, options: { reducedMotion: bo
   el('feColorMatrix', { values: '1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 22 -9' }, goo);
   const soft = el('filter', { id: `${prefix}-soft`, x: '-60%', y: '-60%', width: '220%', height: '220%' }, defs);
   el('feGaussianBlur', { stdDeviation: 5 }, soft);
+  const bagShadow = el('filter', { id: `${prefix}-bag-shadow`, x: '-30%', y: '-30%', width: '160%', height: '180%' }, defs);
+  el('feDropShadow', { dx: 0, dy: 16, stdDeviation: 10, 'flood-color': '#3a0a00', 'flood-opacity': 0.45 }, bagShadow);
+  const canvas = { filterUnits: 'userSpaceOnUse', x: 0, y: 0, width: 1000, height: 1000 };
+  el('feGaussianBlur', { stdDeviation: 22 }, el('filter', { id: `${prefix}-blur-big`, ...canvas }, defs));
+  el('feGaussianBlur', { stdDeviation: 7 }, el('filter', { id: `${prefix}-blur-small`, ...canvas }, defs));
+  // El relleno se abre paso por la espiral desde el centro hacia afuera.
+  const spreadMask = el('mask', { id: `${prefix}-spread`, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 1000, height: 1000 }, defs);
+  const spreadE = el('ellipse', { fill: '#fff', filter: `url(#${prefix}-blur-big)`, rx: 0, ry: 0 }, spreadMask);
+  // El copito aparece bajo la boquilla mientras sube.
+  const dollopMask = el('mask', { id: `${prefix}-dollop`, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 1000, height: 1000 }, defs);
+  const dollopE = el('ellipse', { fill: '#fff', filter: `url(#${prefix}-blur-small)`, rx: 0, ry: 0 }, dollopMask);
+  // La boquilla se esconde al entrar en el pan: solo se ve lo que queda sobre la superficie.
+  const above = el('clipPath', { id: `${prefix}-above`, clipPathUnits: 'userSpaceOnUse' }, defs);
+  el('rect', { x: -1000, y: -1000, width: 3000, height: 1000 + INJECT.y + 4 }, above);
 
-  // El rol con su relleno va justo sobre la imagen base, debajo de coberturas y toppings.
-  const fillLayer = el('g', {}, svg);
+  // El rol con su relleno va justo sobre la imagen base; la manga, encima; luego coberturas y toppings.
+  const fillLayer = el('g', { 'data-fill': '' }, svg);
+  const bagLayer = el('g', { 'data-bag': '', 'clip-path': `url(#${prefix}-above)` }, svg);
   const coversLayer = el('g', {}, svg);
   const streamLayer = el('g', {}, svg);
   const topsLayer = el('g', {}, svg);
@@ -122,21 +159,106 @@ export function createRollStage(svg: SVGSVGElement, options: { reducedMotion: bo
     return pattern;
   }
 
-  // Cambia la espiral: la nueva imagen se ve encima de la actual y se funde; luego se quita la anterior.
-  // La base de la página (rol de canela) queda debajo y no se mueve.
-  let fillingSrc: string | null = null;
+  // Cambia el relleno. La base de la página (rol de canela) queda debajo y no se mueve: el
+  // relleno se dibuja encima. Con manga, primero se vuelve al rol solo y luego se inyecta.
+  // Un cambio a la vez: el siguiente espera al anterior y, si ya hay otro más nuevo, no hace nada.
+  let shownFill: string | null = null; // imagen a la vista; null = solo el rol de la página
   let fillingSeq = 0;
-  async function setFilling(src: string) {
+  let fillingQueue: Promise<unknown> = Promise.resolve();
+  function setFilling(filling: FillingArt) {
     const seq = ++fillingSeq;
-    const ok = await loadImage(src);
-    if (!ok) return false;
-    if (seq !== fillingSeq || src === fillingSrc) return true;
-    fillingSrc = src;
-    const old = [...fillLayer.children];
-    const img = el('image', { href: src, width: 1000, height: 1000, opacity: 0 }, fillLayer);
-    await animate(still ? 0 : 400, (t) => img.setAttribute('opacity', String(t)));
-    if (seq === fillingSeq) old.forEach((n) => n.remove());
+    const run = fillingQueue.then(() => changeFilling(filling, seq));
+    fillingQueue = run.catch(() => undefined);
+    return run;
+  }
+
+  async function changeFilling({ layer, piped, bag }: FillingArt, seq: number) {
+    const target = piped && bag ? piped : null;
+    const srcs = piped && bag ? [plain, layer, piped, bag] : [];
+    if ((await Promise.all(srcs.map(loadImage))).includes(false)) return false;
+    if (seq !== fillingSeq || target === shownFill) return true;
+    if (shownFill) {
+      const old = [...fillLayer.children];
+      await animate(target ? UNFILL_MS : PLAIN_MS, (t) => old.forEach((n) => n.setAttribute('opacity', String(1 - t))));
+      old.forEach((n) => n.remove());
+      shownFill = null;
+    }
+    if (!piped || !bag || seq !== fillingSeq) return true;
+    if (still) el('image', { href: piped, width: 1000, height: 1000 }, fillLayer);
+    else await inject(layer, piped, bag);
+    shownFill = piped;
     return true;
+  }
+
+  // La manga baja, mete la boquilla en el centro, aprieta (el rol se hincha apenas y el relleno
+  // corre por la espiral), sale despacio dejando un copito y se va.
+  async function inject(layer: string, piped: string, bagSrc: string) {
+    const { x, y, depth } = INJECT;
+    const full = { width: 1000, height: 1000 };
+    // Todo el rol va dentro del grupo que se hincha, sobre una copia opaca del rol solo:
+    // al crecer (nunca baja de 1) tapa la base de la página y no se ve un doble borde.
+    const roll = el('g', {}, fillLayer);
+    const under = el('image', { href: plain, ...full }, roll);
+    const spread = el('image', { href: layer, ...full, mask: `url(#${prefix}-spread)` }, roll);
+    const top = el('image', { href: piped, ...full, mask: `url(#${prefix}-dollop)`, opacity: 0 }, roll);
+    const bagG = el('g', { opacity: 0 }, bagLayer);
+    el('image', { href: bagSrc, width: BAG.w, height: BAG.h, filter: `url(#${prefix}-bag-shadow)` }, bagG);
+
+    const ell = (e: SVGEllipseElement, cx: number, cy: number, rx: number, ry: number) => {
+      e.setAttribute('cx', cx.toFixed(1));
+      e.setAttribute('cy', cy.toFixed(1));
+      e.setAttribute('rx', Math.max(0, rx).toFixed(1));
+      e.setAttribute('ry', Math.max(0, ry).toFixed(1));
+    };
+    const puff = (s: number) =>
+      roll.setAttribute('transform', `translate(${PUFF.x} ${PUFF.y}) scale(${Math.max(1, s).toFixed(4)}) translate(${-PUFF.x} ${-PUFF.y})`);
+    // La punta de la manga en (px, py), apretada según squeeze.
+    const placeBag = (px: number, py: number, squeeze = 1) =>
+      bagG.setAttribute(
+        'transform',
+        `translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${BAG.tilt}) scale(${squeeze.toFixed(4)} ${(2 - squeeze).toFixed(4)}) translate(${-BAG.tipX} ${-BAG.tipY})`,
+      );
+    ell(spreadE, x, y, 0, 0);
+    ell(dollopE, x, y, 0, 0);
+    try {
+      // 1. Baja y mete la boquilla en el centro de la espiral.
+      await animate(BAG_MS.enter, (t) => {
+        const e = easeOut(t);
+        placeBag(x + 70 * (1 - e), y - 230 * (1 - e));
+        bagG.setAttribute('opacity', String(t));
+      });
+      await animate(BAG_MS.insert, (t) => placeBag(x, y + depth * easeInOut3(t)));
+      // 2. Aprieta: el rol se hincha un poco y el relleno se abre paso por la espiral.
+      await animate(BAG_MS.squeeze, (t) => {
+        placeBag(x, y + depth, 1 + 0.035 * Math.sin(t * Math.PI * 6));
+        puff(1 + 0.028 * Math.sin(Math.PI * Math.min(1, t * 1.15)) * (1 - 0.4 * t) + 0.004 * t);
+        const r = 40 + 400 * easeOut(t);
+        ell(spreadE, x + 25 * t, y + 40 * t, r, r * 0.62);
+      });
+      spread.removeAttribute('mask');
+      under.remove();
+      // 3. Sale despacio y deja un copito de relleno arriba.
+      top.setAttribute('opacity', '1');
+      await animate(BAG_MS.pull, (t) => {
+        placeBag(x + 6 * Math.sin(t * Math.PI * 2) * (1 - t), y + depth * (1 - easeInOut3(t)), 1 + 0.03 * Math.sin(t * 18));
+        const r = 85 * easeOut(t);
+        ell(dollopE, x, y - 10 * t, r, r * 0.8);
+        puff(1.004 - 0.004 * t);
+      });
+      // 4. Se va.
+      await animate(BAG_MS.leave, (t) => {
+        placeBag(x + 60 * t, y - 230 * easeIn3(t));
+        bagG.setAttribute('opacity', String(1 - t));
+      });
+    } finally {
+      // Queda solo el rol con el copito, quieto y sin máscaras.
+      bagG.remove();
+      roll.removeAttribute('transform');
+      top.removeAttribute('mask');
+      top.setAttribute('opacity', '1');
+      spread.remove();
+      under.remove();
+    }
   }
 
   async function pour(cover: Cover) {

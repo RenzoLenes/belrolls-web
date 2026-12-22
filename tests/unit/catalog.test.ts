@@ -29,8 +29,19 @@ describe('catalog', () => {
   });
 
   it('las imágenes de rellenos y coberturas existen en public/', () => {
-    const files = [...catalog.fillings.map((f) => f.layer), ...catalog.covers.flatMap((c) => [c.layer, c.stream])];
+    const files = [
+      ...catalog.fillings.flatMap((f) => [f.layer, f.piped, f.bag].filter((src): src is string => !!src)),
+      ...catalog.covers.flatMap((c) => [c.layer, c.stream]),
+    ];
     for (const f of files) expect(existsSync(new URL(`../../public${f}`, import.meta.url)), f).toBe(true);
+  });
+
+  // Sin el copito o sin la manga no hay animación de manga: van los dos o ninguno.
+  it('cada relleno trae imagen final y manga juntas, salvo el incluido que no lleva ninguna', () => {
+    const [included, ...rest] = catalog.fillings;
+    expect(included.piped).toBeUndefined();
+    expect(included.bag).toBeUndefined();
+    for (const f of rest) expect(!!f.piped, f.id).toBe(!!f.bag);
   });
 
   it('hay al menos una cobertura disponible', () => {

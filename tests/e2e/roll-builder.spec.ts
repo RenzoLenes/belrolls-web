@@ -50,13 +50,36 @@ test('elegir Nutella de relleno suma S/ 3.00 y cambia la espiral', async ({ page
   await expect(option(page, 'Nutella')).toHaveAttribute('aria-pressed', 'true');
   await expect(option(page, 'Canela clásica')).toHaveAttribute('aria-pressed', 'false');
   await expect(price).toHaveText('S/ 19.00');
-  await expect(section.locator('[data-stage] image[href$="/builder/fill-nutella.webp"]')).toHaveCount(1);
-  // Manjar reemplaza a Nutella: el precio es el del relleno elegido, no la suma de ambos.
   await expect(section).toHaveAttribute('data-busy', 'false');
+  await expect(section.locator('[data-stage] image[href$="/builder/inyectado-nutella.webp"]')).toHaveCount(1);
+  // Manjar reemplaza a Nutella: el precio es el del relleno elegido, no la suma de ambos.
   await option(page, 'Manjar').click();
   await expect(price).toHaveText('S/ 18.00');
-  await expect(section.locator('[data-stage] image[href$="/builder/fill-manjar.webp"]')).toHaveCount(1);
-  await expect(section.locator('[data-stage] image[href$="/builder/fill-nutella.webp"]')).toHaveCount(0);
+  await expect(section).toHaveAttribute('data-busy', 'false');
+  await expect(section.locator('[data-stage] image[href$="/builder/inyectado-manjar.webp"]')).toHaveCount(1);
+  await expect(section.locator('[data-stage] image[href$="/builder/inyectado-nutella.webp"]')).toHaveCount(0);
+});
+
+test('la manga inyecta el Manjar y se va: queda el rol con el copito', async ({ page }) => {
+  const section = await openBuilder(page);
+  const bag = section.locator('[data-stage] [data-bag] image[href$="/builder/manga-manjar.webp"]');
+  await option(page, 'Manjar').click();
+  // Mientras corre, la manga está en escena.
+  await expect(bag).toHaveCount(1);
+  await expect(section).toHaveAttribute('data-busy', 'false');
+  await expect(bag).toHaveCount(0);
+  await expect(section.locator('[data-stage] [data-bag] *')).toHaveCount(0);
+  const fill = section.locator('[data-stage] [data-fill] image');
+  await expect(fill).toHaveCount(1);
+  await expect(fill).toHaveAttribute('href', '/builder/inyectado-manjar.webp');
+  await expect(fill).not.toHaveAttribute('mask');
+  // Ni la espiral sin copito ni el rol solo quedan debajo.
+  await expect(section.locator('[data-stage] image[href$="/builder/fill-manjar.webp"]')).toHaveCount(0);
+
+  // Al volver al incluido queda solo el rol de la página.
+  await option(page, 'Canela clásica').click();
+  await expect(section).toHaveAttribute('data-busy', 'false');
+  await expect(section.locator('[data-stage] [data-fill] *')).toHaveCount(0);
 });
 
 test('volver al paso Relleno quita la cobertura y los toppings', async ({ page }) => {
@@ -147,11 +170,32 @@ test('«Agregar al pedido» guarda la línea y deja el rol en blanco', async ({ 
   await expect(section.locator('[data-stage] [data-top]')).toHaveCount(0);
   await expect(option(page, 'Canela clásica')).toHaveAttribute('aria-pressed', 'true');
   await expect(option(page, 'Manjar')).toHaveAttribute('aria-pressed', 'false');
-  await expect(section.locator('[data-stage] image[href$="/builder/fill-manjar.webp"]')).toHaveCount(0);
+  await expect(section.locator('[data-stage] image[href$="/builder/inyectado-manjar.webp"]')).toHaveCount(0);
 });
 
 test.describe('con movimiento reducido', () => {
   test.use({ reducedMotion: 'reduce' });
+
+  test('el relleno aparece sin manga', async ({ page }) => {
+    const section = await openBuilder(page);
+    await page.waitForLoadState('networkidle');
+    // Se anota cualquier manga que llegue a la escena, aunque sea por un instante.
+    await page.evaluate(() => {
+      const stage = document.querySelector('#arma-tu-rol [data-stage]')!;
+      const w = window as unknown as { bagSeen: boolean };
+      w.bagSeen = false;
+      new MutationObserver(() => {
+        if (stage.querySelector('[data-bag] *')) w.bagSeen = true;
+      }).observe(stage, { childList: true, subtree: true });
+    });
+    await option(page, 'Manjar').click();
+    await expect(section).toHaveAttribute('data-busy', 'false');
+    await expect(section.locator('[data-stage] [data-fill] image')).toHaveAttribute('href', '/builder/inyectado-manjar.webp');
+    await option(page, 'Nutella').click();
+    await expect(section).toHaveAttribute('data-busy', 'false');
+    await expect(section.locator('[data-stage] [data-fill] image')).toHaveAttribute('href', '/builder/inyectado-nutella.webp');
+    expect(await page.evaluate(() => (window as unknown as { bagSeen: boolean }).bagSeen)).toBe(false);
+  });
 
   test('la cobertura aparece en menos de 200 ms', async ({ page }) => {
     await openBuilder(page);
@@ -224,9 +268,14 @@ test('las imágenes del armador se piden recién a una pantalla de distancia', a
   await page.waitForLoadState('networkidle');
   const isPiece = (u: string) => /\/builder\/(fresa|arandano|pecana|oreo)-\d+\.webp$/.test(u);
   expect(requested.filter(isPiece)).toEqual([]);
+  // La manga y el rol con el copito esperan a que la sección se vea.
+  const isBagArt = (u: string) => /\/builder\/(manga|inyectado)-[a-z]+\.webp$/.test(u);
+  expect(requested.filter(isBagArt)).toEqual([]);
 
-  // Al elegir la primera cobertura se piden las piezas (llegan mientras cae el chorro).
+  // Ya en pantalla se piden las mangas; al elegir la primera cobertura, las piezas (llegan mientras cae el chorro).
   await page.locator('#arma-tu-rol').scrollIntoViewIfNeeded();
+  await expect.poll(() => requested.some((u) => u.endsWith('/builder/manga-manjar.webp'))).toBe(true);
+  await expect.poll(() => requested.some((u) => u.endsWith('/builder/inyectado-chocolate.webp'))).toBe(true);
   await toCover(page);
   await option(page, 'Nutella').click();
   await expect.poll(() => requested.some((u) => u.endsWith('/builder/fresa-1.webp'))).toBe(true);
@@ -277,16 +326,22 @@ test('la lista del rol nombra el relleno como «Relleno de …»', async ({ page
   await expect(items).toHaveText(['Relleno de Nutella', 'Nutella']);
 });
 
-test('si la imagen de un relleno no carga, la elección vuelve al relleno anterior', async ({ page }) => {
-  await page.route('**/builder/fill-nutella.webp', (route) => route.abort());
-  const section = await openBuilder(page);
-  await option(page, 'Nutella').click();
-  await expect(section).toHaveAttribute('data-busy', 'false');
-  await expect(option(page, 'Canela clásica')).toHaveAttribute('aria-pressed', 'true');
-  await expect(option(page, 'Nutella')).toHaveAttribute('aria-pressed', 'false');
-  await expect(section.locator('[data-price-text]')).toHaveText('S/ 16.00');
-  await expect(section.locator('[data-list] li')).toHaveText(['Relleno de Canela clásica']);
-});
+// Cualquiera de las tres imágenes del relleno basta para que no se pueda mostrar.
+for (const file of ['fill-nutella', 'inyectado-nutella', 'manga-nutella']) {
+  test(`si ${file}.webp no carga, la elección vuelve al relleno anterior`, async ({ page }) => {
+    await page.route(`**/builder/${file}.webp`, (route) => route.abort());
+    const section = await openBuilder(page);
+    await option(page, 'Nutella').click();
+    await expect(section).toHaveAttribute('data-busy', 'false');
+    await expect(option(page, 'Canela clásica')).toHaveAttribute('aria-pressed', 'true');
+    await expect(option(page, 'Nutella')).toHaveAttribute('aria-pressed', 'false');
+    await expect(section.locator('[data-price-text]')).toHaveText('S/ 16.00');
+    await expect(section.locator('[data-list] li')).toHaveText(['Relleno de Canela clásica']);
+    // La escena no cambió: ni manga ni relleno.
+    await expect(section.locator('[data-stage] [data-fill] *')).toHaveCount(0);
+    await expect(section.locator('[data-stage] [data-bag] *')).toHaveCount(0);
+  });
+}
 
 test('sin rellenos disponibles el armador sigue con el incluido', async ({ page }) => {
   await page.route((url) => url.pathname === '/', async (route) => {

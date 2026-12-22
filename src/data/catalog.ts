@@ -18,6 +18,8 @@ export interface Drip {
 export interface Filling extends Product {
   swatch: string;
   layer: string; // rol base con ese relleno en la espiral
+  piped?: string; // el mismo rol con el copito que deja la manga encima (imagen final)
+  bag?: string; // manga pastelera con ese relleno; sin manga el relleno no se inyecta
 }
 
 export interface Cover extends Product {
@@ -94,6 +96,8 @@ export const catalog: Catalog = {
       available: true,
       swatch: 'radial-gradient(circle at 35% 30%,#9a6a48,#5c3420 55%,#33190c)',
       layer: '/builder/fill-nutella.webp',
+      piped: '/builder/inyectado-nutella.webp',
+      bag: '/builder/manga-nutella.webp',
     },
     {
       id: 'manjar',
@@ -102,6 +106,8 @@ export const catalog: Catalog = {
       available: true,
       swatch: 'radial-gradient(circle at 35% 30%,#e8b567,#c98a3a 55%,#a5681f)',
       layer: '/builder/fill-manjar.webp',
+      piped: '/builder/inyectado-manjar.webp',
+      bag: '/builder/manga-manjar.webp',
     },
     {
       id: 'chocolate',
@@ -110,6 +116,8 @@ export const catalog: Catalog = {
       available: true,
       swatch: 'radial-gradient(circle at 35% 30%,#5a2f22,#2a0f08 55%,#140603)',
       layer: '/builder/fill-chocolate.webp',
+      piped: '/builder/inyectado-chocolate.webp',
+      bag: '/builder/manga-chocolate.webp',
     },
   ],
   covers: [

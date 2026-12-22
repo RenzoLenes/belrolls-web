@@ -54,20 +54,24 @@ function initBuilder(root: HTMLElement) {
   };
 
   /* ---------- Carga diferida ---------- */
-  // Al acercarse la sección: rol base, rellenos (la primera elección), coberturas y chorros. Las piezas de los toppings y
-  // sus muestras esperan a la primera cobertura elegida (llegan mientras cae el chorro),
+  // Al acercarse la sección: rol base, espirales de los rellenos (la primera elección), coberturas y chorros.
+  // El rol con el copito y la manga de cada relleno, cuando la sección ya entró a la pantalla. Las piezas de los
+  // toppings y sus muestras esperan a la primera cobertura elegida (llegan mientras cae el chorro),
   // para no sumar su peso a la primera carga de la portada.
   let stage: RollStage | null = null;
   let toppingArt = false;
   function activate() {
     if (stage) return stage;
-    stage = createRollStage(svg, { reducedMotion: still });
+    stage = createRollStage(svg, { reducedMotion: still, plain: base.dataset.src! });
     base.setAttribute('href', base.dataset.src!);
     preloadImages(fillings.map((f) => f.layer));
     preloadImages(covers.flatMap((c) => [c.layer, c.stream]));
     paintSwatches();
     root.dataset.ready = 'true';
     return stage;
+  }
+  function loadBagArt() {
+    preloadImages(fillings.flatMap((f) => [f.piped, f.bag].filter((src): src is string => !!src)));
   }
   function loadToppingArt() {
     if (toppingArt) return;
@@ -77,22 +81,27 @@ function initBuilder(root: HTMLElement) {
   }
   // Se empieza a mirar recién con la página cargada: así el arte del armador no le quita
   // ancho de banda al rol de la portada (la imagen más grande de la primera pantalla, LCP).
-  function watch() {
+  function whenNear(rootMargin: string, fn: () => void) {
     if (!('IntersectionObserver' in window)) {
-      activate();
+      fn();
       return;
     }
-    // Una pantalla de margen arriba y abajo: carga antes de que la sección se vea.
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
           io.disconnect();
-          activate();
+          fn();
         }
       },
-      { rootMargin: '100% 0px' },
+      { rootMargin },
     );
     io.observe(root);
+  }
+  function watch() {
+    // Una pantalla de margen arriba y abajo: carga antes de que la sección se vea.
+    whenNear('100% 0px', activate);
+    // Ya dentro de la pantalla (no solo asomando bajo la portada): el rol con el copito y las mangas.
+    whenNear('0px 0px -25% 0px', loadBagArt);
   }
   if (document.readyState === 'complete') watch();
   else window.addEventListener('load', watch, { once: true });
@@ -125,9 +134,9 @@ function initBuilder(root: HTMLElement) {
       const previous = state.filling;
       state.filling = f;
       render();
-      // Aquí nunca hay cobertura (al volver a este paso se quita): solo cambia la espiral.
-      // Si la imagen no carga, la escena no cambia: la elección vuelve al relleno anterior.
-      if (!(await s.setFilling(f.layer))) state.filling = previous;
+      // Aquí nunca hay cobertura (al volver a este paso se quita): la manga rellena la espiral.
+      // Si alguna imagen no carga, la escena no cambia: la elección vuelve al relleno anterior.
+      if (!(await s.setFilling(f))) state.filling = previous;
     });
   const chooseCover = (c: Cover) =>
     locked(async (s) => {
@@ -167,7 +176,7 @@ function initBuilder(root: HTMLElement) {
     locked(async (s) => {
       state.filling = fillings[0];
       await clearRoll(s);
-      await s.setFilling(fillings[0].layer);
+      await s.setFilling(fillings[0]);
     });
 
   function addToOrder() {
