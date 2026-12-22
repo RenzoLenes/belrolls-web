@@ -41,7 +41,8 @@ describe('pnpm check:launch', () => {
       'Los ajustes de la tienda tienen valores de muestra',
       'Falta el dominio',
       'Precio base y precio de cada relleno, cobertura y topping',
-      'si 3 toppings es un buen máximo',
+      'Qué coberturas y toppings ofrece de verdad.',
+      'la cobertura y el topping que quieras',
       'Lista de sabores de la casa con su precio',
       'anticipación',
       'viernes 25',
@@ -55,5 +56,7 @@ describe('pnpm check:launch', () => {
     ]) {
       expect(out).toContain(text);
     }
+    // Ella confirmó que el máximo es 1 topping: ya no queda pendiente.
+    expect(out).not.toContain('buen máximo');
   });
 });

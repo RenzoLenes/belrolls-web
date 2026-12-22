@@ -8,7 +8,7 @@ import { readStoreData } from './store-data';
 // Panel «Tu pedido»: líneas editables, envío gratis, día de entrega, datos y salida a WhatsApp.
 // El botón de WhatsApp es siempre un <a href> real (el navegador de Instagram bloquea
 // ventanas abiertas por código); su enlace se rehace con cada cambio.
-type Field = 'date' | 'name' | 'district';
+type Field = 'date' | 'name' | 'district' | 'address';
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const joinY = (items: string[]) =>
@@ -39,6 +39,7 @@ function initOrderPanel(dialog: HTMLDialogElement) {
   const days = q<HTMLElement>('[data-days]');
   const nameInput = q<HTMLInputElement>('[data-field="name"]');
   const districtInput = q<HTMLInputElement>('[data-field="district"]');
+  const addressInput = q<HTMLInputElement>('[data-field="address"]');
   const noteInput = q<HTMLTextAreaElement>('[data-field="giftNote"]');
   const foot = q<HTMLElement>('[data-foot]');
   const error = q<HTMLElement>('[data-error]');
@@ -199,7 +200,13 @@ function initOrderPanel(dialog: HTMLDialogElement) {
   function message(date: string): string {
     return buildOrderMessage(
       cartStore.get(),
-      { name: nameInput.value, district: districtInput.value, deliveryDate: date, giftNote: noteInput.value },
+      {
+        name: nameInput.value,
+        district: districtInput.value,
+        address: addressInput.value,
+        deliveryDate: date,
+        giftNote: noteInput.value,
+      },
       catalog,
       settings,
     );
@@ -217,6 +224,7 @@ function initOrderPanel(dialog: HTMLDialogElement) {
     date: 'el día de entrega',
     name: 'tu nombre',
     district: 'tu distrito',
+    address: 'tu dirección',
   };
 
   const missingFields = (): Field[] => {
@@ -224,17 +232,18 @@ function initOrderPanel(dialog: HTMLDialogElement) {
     if (!selectedDate()) out.push('date');
     if (!nameInput.value.trim()) out.push('name');
     if (!districtInput.value.trim()) out.push('district');
+    if (!addressInput.value.trim()) out.push('address');
     return out;
   };
 
-  const targetsOf = (field: Field): HTMLElement[] =>
-    field === 'date' ? [daysField, ...radios()] : [field === 'name' ? nameInput : districtInput];
+  const INPUTS: Record<Exclude<Field, 'date'>, HTMLInputElement> = { name: nameInput, district: districtInput, address: addressInput };
+  const targetsOf = (field: Field): HTMLElement[] => (field === 'date' ? [daysField, ...radios()] : [INPUTS[field]]);
 
   function showError(text: string, fields: Field[]) {
     error.textContent = text;
     error.hidden = false;
     whatsapp.setAttribute('aria-describedby', 'order-error');
-    for (const field of ['date', 'name', 'district'] as Field[]) {
+    for (const field of ['date', 'name', 'district', 'address'] as Field[]) {
       const bad = fields.includes(field);
       for (const el of targetsOf(field)) {
         if (bad) {

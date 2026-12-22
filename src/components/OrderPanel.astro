@@ -20,7 +20,7 @@ import { storeSettings } from '../data/store-settings';
 
       <div class="empty" data-empty hidden>
         <p class="empty-title">Todavía no hay roles en tu pedido</p>
-        <p>Elige cobertura y toppings, y agrégalo aquí.</p>
+        <p>Elige cobertura y topping, y agrégalo aquí.</p>
         <a class="pill" href="#arma-tu-rol" data-empty-link>Arma tu rol</a>
       </div>
 
@@ -48,6 +48,10 @@ import { storeSettings } from '../data/store-settings';
           <label class="field">
             <span>Distrito</span>
             <input name="district" type="text" maxlength="60" autocomplete="address-level2" data-field="district" />
+          </label>
+          <label class="field">
+            <span>Dirección</span>
+            <input name="address" type="text" maxlength="120" autocomplete="street-address" data-field="address" />
           </label>
           <label class="field">
             <span>Dedicatoria <small>(opcional)</small></span>

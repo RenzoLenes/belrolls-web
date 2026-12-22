@@ -4,7 +4,7 @@ import { storeSettings } from '../../src/data/store-settings';
 import type { Cart, RollSpec } from '../../src/lib/cart';
 import { describeRoll, formatSoles, formatSolesShort, rollCount, amountUntilFreeShipping, unitPrice, cartTotal } from '../../src/lib/pricing';
 
-const nutella: RollSpec = { kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] };
+const nutella: RollSpec = { kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas'] };
 const choco: RollSpec = { kind: 'flavor', flavorId: 'chocolucuma' };
 const lines = (n: number): Cart => (n === 0 ? [] : [{ key: 'a', qty: n, spec: choco }]);
 
@@ -25,10 +25,10 @@ describe('precios', () => {
     const spec: RollSpec = { kind: 'custom', fillingId: 'pistacho', coverId: 'lucuma', toppingIds: [] };
     expect(unitPrice(spec, catalog)).toBe(1600 + 250 + 250);
   });
-  it('los toppings van incluidos: tres no cambian el precio', () => {
+  it('el topping va incluido: no cambia el precio', () => {
     const plain: RollSpec = { kind: 'custom', fillingId: 'canela', coverId: 'caramelo', toppingIds: [] };
     expect(unitPrice(plain, catalog)).toBe(1600);
-    expect(unitPrice({ ...plain, toppingIds: ['chispas-chocolate', 'durazno', 'chispas-colores'] }, catalog)).toBe(1600);
+    expect(unitPrice({ ...plain, toppingIds: ['chispas-chocolate'] }, catalog)).toBe(1600);
   });
   it('lanza error con ids desconocidos', () => {
     expect(() => unitPrice({ kind: 'flavor', flavorId: 'x' }, catalog)).toThrow();

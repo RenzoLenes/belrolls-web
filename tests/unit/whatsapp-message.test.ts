@@ -4,13 +4,13 @@ import { storeSettings } from '../../src/data/store-settings';
 import type { Cart, RollSpec } from '../../src/lib/cart';
 import { buildOrderMessage, whatsappUrl } from '../../src/lib/whatsapp-message';
 
-const nutella: RollSpec = { kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] };
+const nutella: RollSpec = { kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas'] };
 const choco: RollSpec = { kind: 'flavor', flavorId: 'chocolucuma' };
 const cart: Cart = [
   { key: 'a', qty: 2, spec: nutella },
   { key: 'b', qty: 1, spec: choco },
 ];
-const details = { name: 'Ana', district: 'Miraflores', deliveryDate: '2026-12-23' };
+const details = { name: 'Ana', district: 'Miraflores', address: 'Av. Larco 345, dpto. 502', deliveryDate: '2026-12-23' };
 
 describe('mensaje de WhatsApp', () => {
   it('arma el texto exacto', () => {
@@ -18,13 +18,14 @@ describe('mensaje de WhatsApp', () => {
       [
         '¡Hola, Belrolls! Quiero hacer este pedido:',
         '',
-        '2 x Rol armado: Nutella con fresas y pecanas (S/ 18.50 c/u)',
+        '2 x Rol armado: Nutella con fresas (S/ 18.50 c/u)',
         '1 x Lúcuma con chocolate (S/ 21.00)',
         '',
         'Total: S/ 58.00 + envío gratis',
         'Entrega: miércoles 23 de diciembre',
         'Nombre: Ana',
         'Distrito: Miraflores',
+        'Dirección: Av. Larco 345, dpto. 502',
       ].join('\n'),
     );
   });
@@ -58,7 +59,7 @@ describe('mensaje de WhatsApp', () => {
 
   it('agrega la dedicatoria al final', () => {
     const msg = buildOrderMessage(cart, { ...details, giftNote: 'Feliz cumple' }, catalog, storeSettings);
-    expect(msg.endsWith('\nDistrito: Miraflores\nDedicatoria: Feliz cumple')).toBe(true);
+    expect(msg.endsWith('\nDistrito: Miraflores\nDirección: Av. Larco 345, dpto. 502\nDedicatoria: Feliz cumple')).toBe(true);
   });
 
   it('omite la dedicatoria vacía', () => {
@@ -69,12 +70,13 @@ describe('mensaje de WhatsApp', () => {
   it('convierte saltos de línea en espacios', () => {
     const msg = buildOrderMessage(
       cart,
-      { ...details, name: 'Ana\r\nPérez', district: '\tSan\n\nIsidro ', giftNote: 'Hola\nmundo' },
+      { ...details, name: 'Ana\r\nPérez', district: '\tSan\n\nIsidro ', address: ' Jr. Lima\n123\t', giftNote: 'Hola\nmundo' },
       catalog,
       storeSettings,
     );
     expect(msg).toContain('Nombre: Ana Pérez\n');
     expect(msg).toContain('Distrito: San Isidro\n');
+    expect(msg).toContain('Dirección: Jr. Lima 123\n');
     expect(msg).toContain('Dedicatoria: Hola mundo');
   });
 

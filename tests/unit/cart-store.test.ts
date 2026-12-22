@@ -4,7 +4,7 @@ import { storeSettings } from '../../src/data/store-settings';
 import { lineKey, serializeCart, addRoll, type RollSpec } from '../../src/lib/cart';
 import { CART_STORAGE_KEY, createCartStore } from '../../src/lib/cart-store';
 
-const roll: RollSpec = { kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] };
+const roll: RollSpec = { kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas'] };
 const choco: RollSpec = { kind: 'flavor', flavorId: 'chocolucuma' };
 
 // Almacenamiento en memoria que imita a localStorage.

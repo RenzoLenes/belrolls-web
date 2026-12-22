@@ -26,7 +26,7 @@ export function launchBlockers({ catalog, settings, site }) {
 // Datos que ella debe confirmar antes de publicar (spec §9).
 const pendingData = [
   'Precio base y precio de cada relleno, cobertura y topping.',
-  'Qué coberturas y toppings ofrece de verdad, y si 3 toppings es un buen máximo.',
+  'Qué coberturas y toppings ofrece de verdad.',
   'Lista de sabores de la casa con su precio.',
   'Con cuánta anticipación recibe pedidos (valor de muestra: 24 horas).',
   'Fechas en que la cocina está abierta (dato del post: 21 al 31 de diciembre) y si entrega el viernes 25, Navidad.',
@@ -38,7 +38,7 @@ const pendingData = [
 const pendingCopy = (flavors) => [
   'Nota a mano de la portada: «hechos a mano» (src/components/Hero.astro).',
   'Los tres pasos de «Cómo pedir» (src/components/HowToOrder.astro):',
-  '  1. Arma o elige: «Arma tu rol con el relleno, la cobertura y los toppings que quieras, o elige un sabor de la casa.»',
+  '  1. Arma o elige: «Arma tu rol con el relleno, la cobertura y el topping que quieras, o elige un sabor de la casa.»',
   '  2. Revisa tu pedido: «Ajusta las cantidades, elige el día de entrega y deja tu nombre y distrito.»',
   '  3. Confirma por WhatsApp: «El mensaje sale listo con todo tu pedido: lo envías y te confirmamos.»',
   'Descripción de cada sabor (src/data/catalog.ts):',

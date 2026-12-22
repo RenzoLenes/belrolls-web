@@ -7,6 +7,7 @@ import { amountUntilFreeShipping, cartTotal, describeRoll, formatSoles, unitPric
 export interface OrderDetails {
   name: string;
   district: string;
+  address: string;
   deliveryDate: string; // AAAA-MM-DD
   giftNote?: string;
 }
@@ -42,6 +43,7 @@ export function buildOrderMessage(
     `Entrega: ${formatDeliveryDate(details.deliveryDate)}`,
     `Nombre: ${clean(details.name)}`,
     `Distrito: ${clean(details.district)}`,
+    `Dirección: ${clean(details.address)}`,
   ];
   const note = clean(details.giftNote ?? '');
   if (note) message.push(`Dedicatoria: ${note}`);
