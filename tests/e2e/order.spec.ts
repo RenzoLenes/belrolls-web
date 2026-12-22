@@ -5,10 +5,10 @@ import { expect, test, type Page } from '@playwright/test';
 const LIMA_SUNDAY = new Date('2026-12-20T13:00:00-05:00');
 const LIMA_WEDNESDAY = new Date('2026-12-23T13:00:00-05:00');
 
-const nutella = { kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] };
+const nutella = { kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas'] };
 const choco = { kind: 'flavor', flavorId: 'chocolucuma' };
 const line = (spec: typeof nutella | typeof choco, qty: number) => ({
-  key: spec.kind === 'flavor' ? `flavor:${(spec as typeof choco).flavorId}` : 'custom:canela:nutella:fresas,pecanas',
+  key: spec.kind === 'flavor' ? `flavor:${(spec as typeof choco).flavorId}` : 'custom:canela:nutella:fresas',
   qty,
   spec,
 });
@@ -83,28 +83,41 @@ test('ofrece el miércoles 23, el viernes 25 y el lunes 28', async ({ page }) =>
   await expect(dialog.getByRole('radio', { name: 'lunes 28 de diciembre' })).toBeVisible();
 });
 
-test('sin nombre o distrito el botón enfoca el campo vacío y explica qué falta', async ({ page }) => {
+test('sin nombre, distrito o dirección el botón enfoca el campo vacío y explica qué falta', async ({ page }) => {
   await seedCart(page, [line(nutella, 1)]);
   const dialog = await openOrder(page);
   const name = dialog.getByLabel('Nombre');
   const district = dialog.getByLabel('Distrito');
+  const address = dialog.getByLabel('Dirección');
 
   await waLink(page).click();
   await expect(name).toBeFocused();
-  await expect(dialog.getByText('Faltan tu nombre y tu distrito.')).toBeVisible();
+  await expect(dialog.getByText('Faltan tu nombre, tu distrito y tu dirección.')).toBeVisible();
   await expect(name).toHaveAttribute('aria-invalid', 'true');
-  await expect(name).toHaveAccessibleDescription('Faltan tu nombre y tu distrito.');
+  await expect(name).toHaveAccessibleDescription('Faltan tu nombre, tu distrito y tu dirección.');
 
   await name.fill('Ana');
   await waLink(page).click();
   await expect(district).toBeFocused();
-  await expect(district).toHaveAccessibleDescription('Falta tu distrito.');
+  await expect(district).toHaveAccessibleDescription('Faltan tu distrito y tu dirección.');
   await expect(name).not.toHaveAttribute('aria-invalid', 'true');
 
   // Solo espacios tampoco vale.
   await district.fill('   ');
   await waLink(page).click();
   await expect(district).toBeFocused();
+
+  await district.fill('Miraflores');
+  await waLink(page).click();
+  await expect(address).toBeFocused();
+  await expect(address).toHaveAttribute('aria-invalid', 'true');
+  await expect(address).toHaveAccessibleDescription('Falta tu dirección.');
+  await expect(district).not.toHaveAttribute('aria-invalid', 'true');
+
+  // Al escribirla, el aviso se va.
+  await address.fill('Av. Larco 345');
+  await expect(dialog.getByText('Falta tu dirección.')).toBeHidden();
+  await expect(address).not.toHaveAttribute('aria-invalid', 'true');
 
   await expect(dialog).toBeVisible();
   expect(new URL(page.url()).pathname).toBe('/');
@@ -116,6 +129,7 @@ test('completo, el botón es un enlace con el mensaje exacto', async ({ page }) 
   const dialog = await openOrder(page);
   await dialog.getByLabel('Nombre').fill('Ana & José');
   await dialog.getByLabel('Distrito').fill('Miraflores');
+  await dialog.getByLabel('Dirección').fill('Av. Larco 345, dpto. 502');
   await dialog.getByLabel(/Dedicatoria/).fill('Feliz cumple #30');
 
   const link = waLink(page);
@@ -125,13 +139,14 @@ test('completo, el botón es un enlace con el mensaje exacto', async ({ page }) 
     [
       '¡Hola, Belrolls! Quiero hacer este pedido:',
       '',
-      '2 x Rol armado: Nutella con fresas y pecanas (S/ 18.50 c/u)',
+      '2 x Rol armado: Nutella con fresas (S/ 18.50 c/u)',
       '1 x Lúcuma con chocolate (S/ 21.00)',
       '',
       'Total: S/ 58.00 + envío gratis',
       'Entrega: miércoles 23 de diciembre',
       'Nombre: Ana & José',
       'Distrito: Miraflores',
+      'Dirección: Av. Larco 345, dpto. 502',
       'Dedicatoria: Feliz cumple #30',
     ].join('\n'),
   );
@@ -147,6 +162,7 @@ test('con la pestaña abierta desde antes, un día vencido no se envía', async 
   await dialog.getByRole('radio', { name: 'miércoles 23 de diciembre' }).check();
   await dialog.getByLabel('Nombre').fill('Ana');
   await dialog.getByLabel('Distrito').fill('Miraflores');
+  await dialog.getByLabel('Dirección').fill('Av. Larco 345');
 
   await page.clock.setFixedTime(LIMA_WEDNESDAY);
   await waLink(page).click();
@@ -303,11 +319,13 @@ test.describe('portapapeles', () => {
     const dialog = await openOrder(page);
     await dialog.getByLabel('Nombre').fill('Ana');
     await dialog.getByLabel('Distrito').fill('Surco');
+    await dialog.getByLabel('Dirección').fill('Jr. Monte Rosa 120');
     await dialog.getByRole('button', { name: 'Copiar pedido' }).click();
     await expect(dialog.getByText('Pedido copiado')).toBeVisible();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toBe(decodedText(await waLink(page).getAttribute('href')));
     expect(copied).toContain('1 x Lúcuma con chocolate (S/ 21.00)');
     expect(copied).toContain('Nombre: Ana');
+    expect(copied).toContain('Dirección: Jr. Monte Rosa 120');
   });
 });

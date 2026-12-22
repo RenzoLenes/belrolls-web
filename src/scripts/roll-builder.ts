@@ -36,7 +36,7 @@ function initBuilder(root: HTMLElement) {
   const STEPS = [
     { name: 'Relleno', em: 'Arma', rest: ' tu rol', group: 'Rellenos' },
     { name: 'Cobertura', em: 'Cúbrelo', rest: ' a tu gusto', group: 'Coberturas' },
-    { name: 'Toppings', em: 'Ponle', rest: ' encima', group: 'Toppings' },
+    { name: 'Topping', em: 'Ponle', rest: ' encima', group: 'Topping' },
     { name: 'Listo', em: 'Listo,', rest: ' es tuyo', group: 'Tu rol' },
   ];
   const DAY_NAMES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -163,6 +163,13 @@ function initBuilder(root: HTMLElement) {
         state.tops = state.tops.filter((x) => x !== t);
         render();
         await s.lift(t.id);
+      } else if (max === 1 && state.tops.length) {
+        // Con un solo topping, tocar otro lo cambia: el anterior se levanta y cae el nuevo.
+        const old = state.tops[0];
+        state.tops = [t];
+        render();
+        await s.lift(old.id);
+        await s.drop(t);
       } else if (state.tops.length < max) {
         state.tops = [...state.tops, t];
         render();
@@ -377,7 +384,8 @@ function initBuilder(root: HTMLElement) {
   function render() {
     root.dataset.busy = String(state.busy);
     root.dataset.step = String(state.step);
-    const full = state.tops.length >= max;
+    // Con un solo topping no se bloquea nada: tocar otro lo cambia.
+    const full = max > 1 && state.tops.length >= max;
     options.querySelectorAll<HTMLButtonElement>('.opt').forEach((b) => {
       const id = b.dataset.id;
       // Los ids se repiten entre grupos (Nutella es relleno y cobertura): se compara por tipo.
@@ -408,7 +416,7 @@ function initBuilder(root: HTMLElement) {
         ? 'Sigue: cobertura'
         : needsCover
           ? 'Elige una cobertura'
-          : ['', 'Sigue: toppings', 'Sigue: ver mi rol', 'Agregar al pedido'][state.step];
+          : ['', 'Sigue: topping', 'Sigue: ver mi rol', 'Agregar al pedido'][state.step];
     paintList();
     stepButtons.forEach((b, i) => {
       b.disabled = i > 1 && !state.cover;

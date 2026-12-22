@@ -33,7 +33,7 @@ test('el relleno incluido viene elegido y el botón dice «Sigue: cobertura»', 
   await expect(cta).toHaveText('Sigue: cobertura');
   await expect(section.locator('[data-price-text]')).toHaveText('S/ 16.00');
   await expect(section.getByRole('button', { name: 'Cobertura', exact: true })).toBeEnabled();
-  await expect(section.getByRole('button', { name: 'Toppings', exact: true })).toBeDisabled();
+  await expect(section.getByRole('button', { name: 'Topping', exact: true })).toBeDisabled();
 });
 
 test('sin cobertura el botón del paso Cobertura está desactivado', async ({ page }) => {
@@ -42,7 +42,7 @@ test('sin cobertura el botón del paso Cobertura está desactivado', async ({ pa
   await toCover(page);
   await expect(cta).toBeDisabled();
   await expect(cta).toHaveText('Elige una cobertura');
-  await expect(section.getByRole('button', { name: 'Toppings', exact: true })).toBeDisabled();
+  await expect(section.getByRole('button', { name: 'Topping', exact: true })).toBeDisabled();
   await expect(section.getByRole('button', { name: 'Listo', exact: true })).toBeDisabled();
 });
 
@@ -85,14 +85,14 @@ test('la manga inyecta el Manjar y se va: queda el rol con el copito', async ({ 
   await expect(section.locator('[data-stage] [data-fill] *')).toHaveCount(0);
 });
 
-test('volver al paso Relleno quita la cobertura y los toppings', async ({ page }) => {
+test('volver al paso Relleno quita la cobertura y el topping', async ({ page }) => {
   const section = await openBuilder(page);
   const price = section.locator('[data-price-text]');
   await option(page, 'Nutella').click();
   await toCover(page);
   await option(page, 'Frosting de queso crema').click();
-  await section.getByRole('button', { name: 'Toppings', exact: true }).click();
-  await expect(section.locator('[data-options]')).toHaveAttribute('aria-label', 'Toppings');
+  await section.getByRole('button', { name: 'Topping', exact: true }).click();
+  await expect(section.locator('[data-options]')).toHaveAttribute('aria-label', 'Topping');
   await option(page, 'Fresas').click();
   await expect(section).toHaveAttribute('data-busy', 'false', { timeout: 15_000 });
   await expect(price).toHaveText('S/ 18.50');
@@ -106,11 +106,11 @@ test('volver al paso Relleno quita la cobertura y los toppings', async ({ page }
   await expect(section.locator('[data-list] li')).toHaveText(['Relleno de Nutella']);
   await expect(option(page, 'Nutella')).toHaveAttribute('aria-pressed', 'true');
   await expect(section.locator('[data-cta]')).toHaveText('Sigue: cobertura');
-  await expect(section.getByRole('button', { name: 'Toppings', exact: true })).toBeDisabled();
+  await expect(section.getByRole('button', { name: 'Topping', exact: true })).toBeDisabled();
   await expect(section.getByRole('button', { name: 'Listo', exact: true })).toBeDisabled();
 });
 
-test('Nutella con fresas y pecanas cuesta S/ 18.50: los toppings van incluidos', async ({ page }) => {
+test('Nutella con pecanas cuesta S/ 18.50: el topping va incluido', async ({ page }) => {
   const section = await openBuilder(page);
   const price = section.locator('[data-price-text]');
   await expect(price).toHaveText('S/ 16.00');
@@ -120,7 +120,6 @@ test('Nutella con fresas y pecanas cuesta S/ 18.50: los toppings van incluidos',
   await expect(price).toHaveText('S/ 18.50');
   await section.locator('[data-cta]').click();
   await expect(option(page, 'Fresas')).toContainText('Incluido');
-  await option(page, 'Fresas').click();
   await option(page, 'Pecanas').click();
   await expect(option(page, 'Pecanas')).toHaveAttribute('aria-pressed', 'true');
   await expect(price).toHaveText('S/ 18.50');
@@ -129,21 +128,31 @@ test('Nutella con fresas y pecanas cuesta S/ 18.50: los toppings van incluidos',
   await expect(section.locator('[data-stage] [data-top="pecanas"]').first()).toBeAttached();
 });
 
-test('con 3 toppings el cuarto queda desactivado y se explica', async ({ page }) => {
+test('se elige un solo topping: tocar otro lo cambia', async ({ page }) => {
   const section = await openBuilder(page);
   await toCover(page);
   await option(page, 'Frosting de queso crema').click();
-  await section.getByRole('button', { name: 'Toppings', exact: true }).click();
-  for (const name of ['Chispas de chocolate', 'Durazno', 'Chispas de colores']) await option(page, name).click();
-  await expect(option(page, 'Fresas')).toBeDisabled();
-  await expect(option(page, 'Pecanas')).toBeDisabled();
-  await expect(section.getByText('Máximo 3 toppings')).toBeVisible();
-  // Tres toppings no cambian el precio.
+  await section.getByRole('button', { name: 'Topping', exact: true }).click();
+  await expect(section.locator('[data-options]')).toHaveAttribute('aria-label', 'Topping');
+  await option(page, 'Fresas').click();
+  await expect(option(page, 'Fresas')).toHaveAttribute('aria-pressed', 'true');
+  // Con uno elegido nada se desactiva ni aparece el aviso de máximo.
+  await expect(option(page, 'Pecanas')).toBeEnabled();
+  await expect(section.locator('[data-limit]')).toBeHidden();
+  await option(page, 'Pecanas').click();
+  await expect(option(page, 'Pecanas')).toHaveAttribute('aria-pressed', 'true');
+  await expect(option(page, 'Fresas')).toHaveAttribute('aria-pressed', 'false');
+  await expect(section.locator('[data-list] li')).toHaveText(['Solo canela', 'Frosting de queso crema', /^Pecanas/]);
   await expect(section.locator('[data-price-text]')).toHaveText('S/ 16.00');
-  await expect(option(page, 'Durazno')).toBeEnabled();
-  await option(page, 'Durazno').click();
-  await expect(option(page, 'Fresas')).toBeEnabled();
-  await expect(section.getByText('Máximo 3 toppings')).toBeHidden();
+  // En la escena queda solo el nuevo.
+  await expect(section).toHaveAttribute('data-busy', 'false', { timeout: 15_000 });
+  await expect(section.locator('[data-stage] [data-top="fresas"]')).toHaveCount(0);
+  await expect(section.locator('[data-stage] [data-top="pecanas"]').first()).toBeAttached();
+  await expect(section.locator('[data-limit]')).toBeHidden();
+  // Tocar el elegido lo quita.
+  await option(page, 'Pecanas').click();
+  await expect(option(page, 'Pecanas')).toHaveAttribute('aria-pressed', 'false');
+  await expect(section.locator('[data-list] li')).toHaveText(['Solo canela', 'Frosting de queso crema']);
 });
 
 test('«Agregar al pedido» guarda la línea y deja el rol en blanco', async ({ page }) => {
@@ -152,7 +161,7 @@ test('«Agregar al pedido» guarda la línea y deja el rol en blanco', async ({ 
   await option(page, 'Manjar').click();
   await toCover(page);
   await option(page, 'Nutella').click();
-  await expect(cta).toHaveText('Sigue: toppings');
+  await expect(cta).toHaveText('Sigue: topping');
   await cta.click();
   await option(page, 'Fresas').click();
   await expect(cta).toHaveText('Sigue: ver mi rol');
@@ -170,7 +179,7 @@ test('«Agregar al pedido» guarda la línea y deja el rol en blanco', async ({ 
     },
   ]);
 
-  // Vuelve al paso Relleno, con el relleno incluido y sin cobertura ni toppings.
+  // Vuelve al paso Relleno, con el relleno incluido y sin cobertura ni topping.
   await expect(cta).toHaveText('Sigue: cobertura');
   await expect(cta).toBeEnabled();
   await expect(section.locator('[data-price-text]')).toHaveText('S/ 16.00');
@@ -300,7 +309,7 @@ test('tocar una opción que se va durante el cambio de paso no traba el armador'
   await option(page, 'Nutella').click();
   await expect(section).toHaveAttribute('data-busy', 'false');
 
-  // Paso a Toppings y, en el mismo instante, un toque a una cobertura que se está yendo.
+  // Paso a Topping y, en el mismo instante, un toque a una cobertura que se está yendo.
   await page.evaluate(() => {
     const s = document.getElementById('arma-tu-rol')!;
     const old = [...s.querySelectorAll<HTMLButtonElement>('.opt')].find((b) => b.textContent?.startsWith('Frosting'))!;
@@ -320,13 +329,13 @@ test('tocar una opción que se va durante el cambio de paso no traba el armador'
     [...s.querySelectorAll<HTMLButtonElement>('[data-steps] button')].find((b) => b.textContent === 'Cobertura')!.click();
     old.click();
   });
-  // El topping tocado al irse también cuenta: queda en la lista del rol.
-  await expect(section.locator('[data-list] li')).toHaveText(['Solo canela', 'Frosting de queso crema', /^Fresas/, /^Durazno/]);
+  // El topping tocado al irse también cuenta: reemplaza a Fresas en la lista del rol.
+  await expect(section.locator('[data-list] li')).toHaveText(['Solo canela', 'Frosting de queso crema', /^Durazno/]);
   await expect(price).toHaveText('S/ 16.00');
   await option(page, 'Pistacho').click();
   await expect(price).toHaveText('S/ 18.50');
   await expect(option(page, 'Pistacho')).toHaveAttribute('aria-pressed', 'true');
-  // Levantar, verter y volver a soltar fresas y durazno toma unos 6,5 s.
+  // Levantar, verter y volver a soltar el durazno toma unos segundos.
   await expect(section).toHaveAttribute('data-busy', 'false', { timeout: 15_000 });
 });
 

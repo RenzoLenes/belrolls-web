@@ -44,8 +44,8 @@ describe('catalog', () => {
     for (const f of rest) expect(!!f.piped, f.id).toBe(!!f.bag);
   });
 
-  it('los toppings van incluidos y se eligen hasta 3', () => {
-    expect(catalog.maxToppings).toBe(3);
+  it('los toppings van incluidos y se elige uno solo', () => {
+    expect(catalog.maxToppings).toBe(1);
     for (const t of catalog.toppings) expect(t.price, t.id).toBe(0);
   });
 

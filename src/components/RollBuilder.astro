@@ -34,6 +34,8 @@ import { formatSoles } from '../lib/pricing';
   </svg>
 
   <div class="app">
+    <!-- Los pasos van arriba: primeros en la pantalla y en el orden del teclado. -->
+    <nav class="steps" aria-label="Pasos" data-steps></nav>
     <p class="note">Imagen referencial: cada rol se hornea a mano</p>
 
     <div class="pick">
@@ -65,7 +67,6 @@ import { formatSoles } from '../lib/pricing';
     </div>
 
     <button type="button" class="again" data-again>Empezar de nuevo</button>
-    <nav class="steps" aria-label="Pasos" data-steps></nav>
     <p class="sr-only" role="status" data-status></p>
   </div>
 </section>
@@ -114,9 +115,11 @@ import { formatSoles } from '../lib/pricing';
     grid-template: auto minmax(0, 1fr) auto / minmax(260px, 1fr) minmax(0, 1.9fr) minmax(260px, 1fr);
     gap: 0 24px;
   }
+  /* La nota va abajo a la derecha, donde antes estaban los pasos. */
   .note {
-    grid-area: 1 / 3;
+    grid-area: 3 / 3;
     justify-self: end;
+    align-self: end;
     margin: 0;
     font-size: 14px;
     opacity: 0.8;
@@ -366,8 +369,9 @@ import { formatSoles } from '../lib/pricing';
   }
 
   .steps {
-    grid-area: 3 / 3;
+    grid-area: 1 / 3;
     justify-self: end;
+    align-self: start;
     display: flex;
     gap: 8px;
     z-index: 2;
@@ -377,6 +381,7 @@ import { formatSoles } from '../lib/pricing';
     border-radius: 30px;
     background: #ffffff14;
     font-size: 14px;
+    white-space: nowrap;
   }
   .steps :global(button[aria-current='step']) {
     background: var(--crema);
@@ -402,24 +407,26 @@ import { formatSoles } from '../lib/pricing';
       height: auto;
       min-height: calc(100dvh - var(--header-h));
       padding: 18px 20px 22px;
-      grid-template: auto 43dvh auto auto auto / 1fr auto;
+      grid-template: auto auto 43dvh auto auto / 1fr auto;
       gap: 0;
       align-content: start;
     }
     .note {
-      grid-area: 1 / 1 / 2 / 3;
+      grid-area: 2 / 1 / 3 / 3;
       justify-self: start;
+      align-self: start;
       text-align: left;
       font-size: 13px;
+      margin-top: 12px;
     }
     .stage {
-      grid-area: 2 / 1 / 3 / 3;
+      grid-area: 3 / 1 / 4 / 3;
     }
     .stage svg {
       width: min(100%, 46dvh);
     }
     .pick {
-      grid-area: 3 / 1 / 4 / 3;
+      grid-area: 4 / 1 / 5 / 3;
       align-self: start;
     }
     .title {
@@ -470,7 +477,7 @@ import { formatSoles } from '../lib/pricing';
       min-height: 0;
     }
     .bill {
-      grid-area: 4 / 1 / 5 / 3;
+      grid-area: 5 / 1 / 6 / 3;
       width: 100%;
       display: grid;
       grid-template-columns: auto 1fr;
@@ -497,10 +504,15 @@ import { formatSoles } from '../lib/pricing';
       min-height: 0;
       margin-top: 12px;
     }
+    /* Arriba y en una sola línea, también a 360 px de ancho. */
     .steps {
-      grid-area: 5 / 1 / 6 / 3;
+      grid-area: 1 / 1 / 2 / 3;
       justify-self: start;
-      margin-top: 14px;
+      gap: 6px;
+    }
+    .steps :global(button) {
+      padding: 8px 12px;
+      font-size: 13px;
     }
     .again {
       display: none;

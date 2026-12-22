@@ -78,11 +78,11 @@ const durazno = (n: number, x: number, y: number, s: number, r: number) => piece
 const colores = (n: number, x: number, y: number, s: number, r: number) => piece('chispas-colores', n, x, y, s, r);
 
 // Opciones reales de «Arma tu rol» (la carta de ella). Las descripciones de los sabores aún están por confirmar.
-// Los «Exclusivos» suman S/ 2.50; los toppings van incluidos, hasta 3.
+// Los «Exclusivos» suman S/ 2.50; los toppings van incluidos, uno por rol.
 export const catalog: Catalog = {
   isSample: true,
   baseRollPrice: 1600,
-  maxToppings: 3,
+  maxToppings: 1,
   fillings: [
     {
       id: 'canela',
@@ -651,7 +651,7 @@ export const catalog: Catalog = {
       price: 1600,
       available: true,
       featured: false,
-      description: 'Crema de avellana con avellanas tostadas.',
+      description: 'Bañado en crema de avellana con cacao, untada a mano.',
       image: 'avellana.png',
       shape: 'flower',
       color: '#F5859B',
@@ -662,7 +662,7 @@ export const catalog: Catalog = {
       price: 2100,
       available: true,
       featured: false,
-      description: 'Nuestra edición de Navidad, solo por temporada.',
+      description: 'Masa con chispas de chocolate, frosting de queso crema y adorno navideño. Solo por temporada.',
       image: 'navidad.png',
       shape: 'oval',
       color: '#FDD555',
