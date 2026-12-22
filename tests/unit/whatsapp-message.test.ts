@@ -4,7 +4,7 @@ import { storeSettings } from '../../src/data/store-settings';
 import type { Cart, RollSpec } from '../../src/lib/cart';
 import { buildOrderMessage, whatsappUrl } from '../../src/lib/whatsapp-message';
 
-const nutella: RollSpec = { kind: 'custom', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] };
+const nutella: RollSpec = { kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] };
 const choco: RollSpec = { kind: 'flavor', flavorId: 'chocolucuma' };
 const cart: Cart = [
   { key: 'a', qty: 2, spec: nutella },
@@ -18,10 +18,10 @@ describe('mensaje de WhatsApp', () => {
       [
         '¡Hola, Belrolls! Quiero hacer este pedido:',
         '',
-        '2 x Rol armado: Nutella con fresas y pecanas (S/ 21.00 c/u)',
-        '1 x Chocolúcuma (S/ 15.00)',
+        '2 x Rol armado: Nutella con fresas y pecanas (S/ 18.50 c/u)',
+        '1 x Lúcuma con chocolate (S/ 21.00)',
         '',
-        'Total: S/ 57.00 + envío gratis',
+        'Total: S/ 58.00 + envío gratis',
         'Entrega: miércoles 23 de diciembre',
         'Nombre: Ana',
         'Distrito: Miraflores',
@@ -29,11 +29,31 @@ describe('mensaje de WhatsApp', () => {
     );
   });
 
-  it('con 2 roles el envío es por coordinar', () => {
-    const two: Cart = [{ key: 'a', qty: 2, spec: nutella }];
-    expect(buildOrderMessage(two, details, catalog, storeSettings)).toContain(
-      'Total: S/ 42.00 + envío por coordinar',
+  it('un rol con relleno exclusivo lo nombra y lo cobra', () => {
+    const filled: Cart = [{ key: 'a', qty: 1, spec: { kind: 'custom', fillingId: 'nutella', coverId: 'frosting', toppingIds: ['fresas'] } }];
+    const msg = buildOrderMessage(filled, details, catalog, storeSettings);
+    expect(msg).toContain('1 x Rol armado: Frosting de queso crema, relleno de nutella, con fresas (S/ 18.50)');
+    expect(msg).toContain('Total: S/ 18.50');
+  });
+
+  it('nombra bien un relleno nuevo de la carta', () => {
+    const jam: Cart = [
+      { key: 'a', qty: 1, spec: { kind: 'custom', fillingId: 'arandano', coverId: 'caramelo', toppingIds: ['chispas-chocolate'] } },
+    ];
+    const msg = buildOrderMessage(jam, details, catalog, storeSettings);
+    expect(msg).toContain('1 x Rol armado: Salsa de caramelo, relleno de mermelada de arándano, con chispas de chocolate (S/ 16.00)');
+  });
+
+  it('con menos de S/ 35 el envío es por coordinar', () => {
+    const one: Cart = [{ key: 'a', qty: 1, spec: nutella }];
+    expect(buildOrderMessage(one, details, catalog, storeSettings)).toContain(
+      'Total: S/ 18.50 + envío por coordinar',
     );
+  });
+
+  it('con S/ 35 o más el envío es gratis', () => {
+    const two: Cart = [{ key: 'a', qty: 2, spec: nutella }];
+    expect(buildOrderMessage(two, details, catalog, storeSettings)).toContain('Total: S/ 37.00 + envío gratis');
   });
 
   it('agrega la dedicatoria al final', () => {

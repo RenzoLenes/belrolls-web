@@ -6,9 +6,10 @@ import { Picture } from 'astro:assets';
 import heroRolls from '../assets/hero/hero-rolls.png';
 import { storeSettings } from '../data/store-settings';
 import { formatWeekdays } from '../lib/delivery';
+import { formatSolesShort } from '../lib/pricing';
 
 const days = formatWeekdays(storeSettings.deliveryWeekdays);
-const freeFrom = storeSettings.freeShippingFrom;
+const freeFrom = formatSolesShort(storeSettings.freeShippingMin);
 ---
 
 <section class="hero" data-hero aria-labelledby="hero-title">
@@ -31,7 +32,7 @@ const freeFrom = storeSettings.freeShippingFrom;
   </div>
 
   <div class="intro">
-    <p>Roles de canela hechos a pedido. Arma el tuyo con cobertura y toppings, o elige un sabor de la casa.</p>
+    <p>Roles de canela hechos a pedido. Arma el tuyo con relleno, cobertura y toppings, o elige un sabor de la casa.</p>
     <div class="actions">
       <a class="primary" href="#arma-tu-rol">Arma tu rol</a>
       <a class="secondary" href="#sabores">Ver sabores</a>
@@ -48,7 +49,7 @@ const freeFrom = storeSettings.freeShippingFrom;
 
   <p class="info">
     <span>Entregas {days}</span>
-    <span>Envío gratis desde {freeFrom} roles</span>
+    <span>Envío gratis desde {freeFrom}</span>
   </p>
 </section>
 

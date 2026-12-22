@@ -4,7 +4,7 @@ import { storeSettings } from '../../src/data/store-settings';
 import { lineKey, serializeCart, addRoll, type RollSpec } from '../../src/lib/cart';
 import { CART_STORAGE_KEY, createCartStore } from '../../src/lib/cart-store';
 
-const roll: RollSpec = { kind: 'custom', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] };
+const roll: RollSpec = { kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] };
 const choco: RollSpec = { kind: 'flavor', flavorId: 'chocolucuma' };
 
 // Almacenamiento en memoria que imita a localStorage.
@@ -69,15 +69,27 @@ describe('cartStore', () => {
     const storage = memoryStorage({ 'belrolls-cart': serializeCart(addRoll(addRoll([], roll), choco)) });
     const store = createCartStore({ storage: () => storage, catalog: () => cat });
     expect(store.get()).toEqual([{ key: lineKey(roll), qty: 1, spec: roll }]);
-    expect(store.removedOnLoad).toEqual(['Chocolúcuma']);
+    expect(store.removedOnLoad).toEqual(['Lúcuma con chocolate']);
+  });
+
+  it('un pedido guardado con la cobertura Maracumango (ya no se vende) se limpia al cargar', () => {
+    const old = JSON.stringify([
+      { key: 'x', qty: 1, spec: { kind: 'custom', fillingId: 'canela', coverId: 'maracumango', toppingIds: ['oreo'] } },
+      { key: lineKey(roll), qty: 1, spec: roll },
+    ]);
+    const storage = memoryStorage({ 'belrolls-cart': old });
+    const store = createCartStore({ storage: () => storage, catalog: () => catalog });
+    expect(store.get()).toEqual([{ key: lineKey(roll), qty: 1, spec: roll }]);
+    expect(store.removedOnLoad).toEqual(['un producto']);
+    expect(storage.data.get('belrolls-cart')).toBe(serializeCart(store.get()));
   });
 
   it('no guarda la especificación por referencia', () => {
     const store = createCartStore({ storage: () => memoryStorage(), catalog: () => catalog });
-    const spec = { kind: 'custom' as const, coverId: 'nutella', toppingIds: ['fresas'] };
+    const spec = { kind: 'custom' as const, fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas'] };
     store.add(spec);
-    spec.toppingIds.push('oreo');
-    expect(store.get()[0].spec).toEqual({ kind: 'custom', coverId: 'nutella', toppingIds: ['fresas'] });
+    spec.toppingIds.push('durazno');
+    expect(store.get()[0].spec).toEqual({ kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas'] });
   });
 
   it('avisa a los suscriptores en cada cambio hasta que se dan de baja', () => {

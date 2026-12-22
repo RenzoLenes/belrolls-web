@@ -1,7 +1,7 @@
 import type { Cart, CartLine } from '../lib/cart';
 import { cartStore } from '../lib/cart-store';
 import { deliveryOptions, formatDeliveryDate } from '../lib/delivery';
-import { cartTotal, describeRoll, formatSoles, rollCount, rollsUntilFreeShipping, unitPrice } from '../lib/pricing';
+import { amountUntilFreeShipping, cartTotal, describeRoll, formatSoles, rollCount, unitPrice } from '../lib/pricing';
 import { buildOrderMessage, whatsappUrl } from '../lib/whatsapp-message';
 import { readStoreData } from './store-data';
 
@@ -188,13 +188,10 @@ function initOrderPanel(dialog: HTMLDialogElement) {
       : 'Pronto anunciaremos nuevas fechas.';
 
     renderLines(cart);
-    const missing = rollsUntilFreeShipping(cart, settings);
-    shipText.textContent =
-      missing === 0
-        ? 'Tienes envío gratis'
-        : `Te ${missing === 1 ? 'falta' : 'faltan'} ${missing} ${missing === 1 ? 'rol' : 'roles'} para el envío gratis`;
+    const missing = amountUntilFreeShipping(cart, catalog, settings);
+    shipText.textContent = missing === 0 ? 'Tienes envío gratis' : `Te faltan ${formatSoles(missing)} para el envío gratis`;
     shipNote.hidden = missing === 0;
-    shipBar.style.width = `${Math.min(100, (count / settings.freeShippingFrom) * 100)}%`;
+    shipBar.style.width = `${Math.min(100, ((settings.freeShippingMin - missing) / settings.freeShippingMin) * 100)}%`;
     total.textContent = formatSoles(cartTotal(cart, catalog));
     updateLink();
   }

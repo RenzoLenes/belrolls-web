@@ -29,11 +29,15 @@ test('pedido completo en el celular: un rol armado y dos sabores llegan al enví
   test.skip(testInfo.project.name !== 'mobile', 'recorrido pensado para 390 × 844');
   await page.goto('/');
 
-  // 1. Armar un rol: Nutella con fresas y pecanas.
+  // 1. Armar un rol: relleno de Nutella, cobertura Nutella, fresas y pecanas.
   await page.locator('[data-hero]').getByRole('link', { name: 'Arma tu rol' }).click();
   const builder = page.locator('#arma-tu-rol');
   await expect(builder).toHaveAttribute('data-ready', 'true');
   const cta = builder.locator('[data-cta]');
+  await builderOption(page, 'Nutella').click();
+  await expect(cta).toHaveText('Sigue: cobertura');
+  await cta.click();
+  await expect(builder.locator('[data-options]')).toHaveAttribute('aria-label', 'Coberturas');
   await builderOption(page, 'Nutella').click();
   await cta.click();
   await builderOption(page, 'Fresas').click();
@@ -48,7 +52,7 @@ test('pedido completo en el celular: un rol armado y dos sabores llegan al enví
   const carousel = page.locator('#sabores').getByRole('region', { name: 'Sabores destacados' });
   await carousel.scrollIntoViewIfNeeded();
   await expect(carousel).toHaveAttribute('data-ready', 'true');
-  await carousel.getByRole('button', { name: 'Agregar Chocolúcuma al pedido' }).click();
+  await carousel.getByRole('button', { name: 'Agregar Fresas con manjar al pedido' }).click();
   await page.locator('#menu').getByRole('button', { name: 'Agregar Tres leches al pedido' }).click();
   await expect(page.locator('[data-open-order]')).toHaveAccessibleName('Pedido 3 roles');
 
@@ -70,11 +74,11 @@ test('pedido completo en el celular: un rol armado y dos sabores llegan al enví
     [
       '¡Hola, Belrolls! Quiero hacer este pedido:',
       '',
-      '1 x Rol armado: Nutella con fresas y pecanas (S/ 21.00)',
-      '1 x Chocolúcuma (S/ 15.00)',
-      '1 x Tres leches (S/ 15.00)',
+      '1 x Rol armado: Nutella, relleno de nutella, con fresas y pecanas (S/ 21.00)',
+      '1 x Fresas con manjar (S/ 16.00)',
+      '1 x Tres leches (S/ 16.00)',
       '',
-      'Total: S/ 51.00 + envío gratis',
+      'Total: S/ 53.00 + envío gratis',
       'Entrega: miércoles 23 de diciembre',
       'Nombre: Ana',
       'Distrito: Miraflores',
@@ -113,8 +117,14 @@ test('recorrido completo solo con teclado', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(builder).toHaveAttribute('data-ready', 'true');
 
-  // Cobertura.
-  await tabUntil(page, startsWith('Nutella'));
+  // Relleno: el incluido ya viene elegido; sigue a la cobertura.
+  await tabUntil(page, startsWith('Sigue: cobertura'));
+  await page.keyboard.press('Enter');
+  await idle();
+  await expect(builderOption(page, 'Frosting')).toBeVisible();
+
+  // Cobertura: las opciones están antes del botón principal, se vuelve con Shift+Tab.
+  await tabUntil(page, startsWith('Nutella'), { back: true });
   await page.keyboard.press('Enter');
   await expect(builderOption(page, 'Nutella')).toHaveAttribute('aria-pressed', 'true');
   await idle();
@@ -133,7 +143,7 @@ test('recorrido completo solo con teclado', async ({ page }) => {
   await tabUntil(page, startsWith('Pecanas'));
   await page.keyboard.press('Space');
   await expect(builderOption(page, 'Pecanas')).toHaveAttribute('aria-pressed', 'true');
-  await expect(builder.locator('[data-price-text]')).toHaveText('S/ 21.00');
+  await expect(builder.locator('[data-price-text]')).toHaveText('S/ 18.50');
   await idle();
 
   // «Sigue: ver mi rol» y «Agregar al pedido».
@@ -162,7 +172,8 @@ test('recorrido completo solo con teclado', async ({ page }) => {
   const link = dialog.getByRole('link', { name: 'Pedir por WhatsApp' });
   await expect(link).toBeFocused();
   const text = decodedText(await link.getAttribute('href'));
-  expect(text).toContain('1 x Rol armado: Nutella con fresas y pecanas (S/ 21.00)');
+  expect(text).toContain('1 x Rol armado: Nutella con fresas y pecanas (S/ 18.50)');
+  expect(text).not.toContain('relleno de');
   expect(text).toContain('Entrega: miércoles 23 de diciembre');
   expect(text).toContain('Nombre: Ana');
   expect(text).toContain('Distrito: Miraflores');

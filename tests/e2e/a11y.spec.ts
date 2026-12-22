@@ -38,6 +38,8 @@ test('la página completa', async ({ page }) => {
 test('el armador con cobertura elegida, en el paso de toppings', async ({ page }) => {
   await page.goto('/');
   const builder = await readyBuilder(page);
+  await builder.locator('[data-cta]').click();
+  await expect(builder.locator('[data-options]')).toHaveAttribute('aria-label', 'Coberturas');
   await builder.getByRole('button', { name: /^Nutella/ }).click();
   await builder.locator('[data-cta]').click();
   await builder.getByRole('button', { name: /^Fresas/ }).click();
@@ -51,7 +53,7 @@ test('el pedido abierto', async ({ page }) => {
     localStorage.setItem(
       'belrolls-cart',
       JSON.stringify([
-        { key: 'custom:nutella:fresas,pecanas', qty: 2, spec: { kind: 'custom', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] } },
+        { key: 'custom:canela:nutella:fresas,pecanas', qty: 2, spec: { kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] } },
         { key: 'flavor:chocolucuma', qty: 1, spec: { kind: 'flavor', flavorId: 'chocolucuma' } },
       ]),
     ),

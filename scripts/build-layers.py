@@ -2,9 +2,10 @@
 
 Uso: uv run --no-project --with pillow --with numpy --with scipy python scripts/build-layers.py
 
-- Limpia la transparencia de base y coberturas, aclara el frosting y escala de 1254 a 1000.
-- Termina con error si la silueta de una cobertura difiere del rol base en más de 1 %.
+- Limpia la transparencia de base, rellenos y coberturas, aclara el frosting y escala de 1254 a 1000.
+- Termina con error si la silueta de una cobertura o un relleno difiere del rol base en más de 1 %.
 - Recorta los chorros a 120 x 800 y corta las hojas de toppings en piezas sueltas.
+- Escala las mangas pasteleras a 420 x 1008 sin recortar el cuadro: la punta queda siempre en el mismo sitio.
 """
 import sys
 from pathlib import Path
@@ -18,9 +19,21 @@ ART = ROOT / 'art'
 OUT = ROOT / 'public' / 'builder'
 CANVAS = 1000
 MAX_SILHOUETTE_DIFF = 0.01
-COVERS = ['frosting', 'nutella', 'manjar', 'maracumango']
-SHEETS = [('fresas', 'fresa', 5), ('arandanos', 'arandano', 10), ('pecanas', 'pecana', 12), ('oreo', 'oreo', 12)]
+COVERS = [
+    'caramelo', 'chocolate', 'manjar', 'crocante-manzana', 'tres-leches', 'arandano',
+    'fresa', 'frosting', 'avellana', 'nutella', 'lucuma', 'pistacho',
+]
+FILLINGS = ['chocolate', 'manjar', 'manzana', 'arandano', 'durazno', 'limon', 'avellana', 'nutella', 'lucuma', 'pistacho']
+SHEETS = [
+    ('chispas-chocolate', 'chispas-chocolate', 12),
+    ('fresas', 'fresa', 5),
+    ('pecanas', 'pecana', 12),
+    ('arandanos', 'arandano', 10),
+    ('durazno', 'durazno', 6),
+    ('chispas-colores', 'chispas-colores', 12),
+]
 PIECE_MAX = 320
+BAG_SIZE = (420, 1008)
 
 
 def load(name):
@@ -76,7 +89,29 @@ def build_covers():
         if n == 'frosting':
             im = lighten_frosting(im, base_raw)
         save_webp(to_canvas(im), OUT / f'{n}.webp', 90)
+    # Cada relleno tiene la espiral sola (fill-) y la espiral con el copito de la manga encima (inyectado-).
+    for n in [f'{kind}-{f}' for f in FILLINGS for kind in ('fill', 'inyectado')]:
+        im = clean_alpha(load(n))
+        diff = (im[..., 3] >= 128) != base_mask
+        ratio = diff.sum() / base_mask.sum()
+        print(f'{n}: silueta difiere {ratio:.2%}')
+        if ratio > MAX_SILHOUETTE_DIFF:
+            print(f'ERROR: la silueta de {n} difiere más de {MAX_SILHOUETTE_DIFF:.0%} del rol base', file=sys.stderr)
+            ok = False
+        save_webp(to_canvas(im), OUT / f'{n}.webp', 90)
     return ok
+
+
+def build_bags():
+    """La manga conserva el cuadro completo (809 x 1942): la escena ubica la punta con coordenadas fijas."""
+    for n in FILLINGS:
+        im = Image.open(ART / f'manga-{n}.png').convert('RGBA')
+        out = im.resize(BAG_SIZE, Image.LANCZOS)
+        out.save(OUT / f'manga-{n}.webp', quality=88, method=6)
+        a = np.array(out.getchannel('A'))
+        ys, xs = np.where(a > 128)
+        tip = xs[ys >= ys.max() - 4].mean()
+        print(f'manga-{n}: {im.width}x{im.height} -> {out.width}x{out.height}, punta en ({tip:.1f}, {ys.max()})')
 
 
 def build_streams():
@@ -121,6 +156,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     ok = build_covers()
     build_streams()
+    build_bags()
     for sheet, name, n in SHEETS:
         cut_sheet(sheet, name, n)
     sys.exit(0 if ok else 1)

@@ -1,7 +1,7 @@
 import type { Catalog } from '../data/catalog';
 
 export type RollSpec =
-  | { kind: 'custom'; coverId: string; toppingIds: string[] }
+  | { kind: 'custom'; fillingId: string; coverId: string; toppingIds: string[] }
   | { kind: 'flavor'; flavorId: string };
 export type CartLine = { key: string; qty: number; spec: RollSpec };
 export type Cart = CartLine[];
@@ -13,7 +13,7 @@ const clampQty = (qty: number): number => Math.min(MAX_QTY, Math.max(0, Math.flo
 // Clave estable: los toppings se ordenan para que el orden de elección no importe.
 export function lineKey(spec: RollSpec): string {
   if (spec.kind === 'flavor') return `flavor:${spec.flavorId}`;
-  return `custom:${spec.coverId}:${[...spec.toppingIds].sort().join(',')}`;
+  return `custom:${spec.fillingId}:${spec.coverId}:${[...spec.toppingIds].sort().join(',')}`;
 }
 
 export function addRoll(cart: Cart, spec: RollSpec): Cart {
@@ -37,13 +37,15 @@ export function serializeCart(cart: Cart): string {
 
 const isStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
 
-function parseSpec(v: unknown): RollSpec | null {
+// Un rol guardado sin relleno (pedidos anteriores al paso Relleno) se toma como el relleno incluido.
+function parseSpec(v: unknown, catalog: Catalog): RollSpec | null {
   if (!v || typeof v !== 'object') return null;
   const s = v as Record<string, unknown>;
   if (s.kind === 'flavor' && typeof s.flavorId === 'string') return { kind: 'flavor', flavorId: s.flavorId };
   if (s.kind === 'custom' && typeof s.coverId === 'string' && isStringArray(s.toppingIds)) {
     // Sin repetidos: un topping cuenta una sola vez.
-    return { kind: 'custom', coverId: s.coverId, toppingIds: [...new Set(s.toppingIds)] };
+    const fillingId = typeof s.fillingId === 'string' ? s.fillingId : (catalog.fillings[0]?.id ?? '');
+    return { kind: 'custom', fillingId, coverId: s.coverId, toppingIds: [...new Set(s.toppingIds)] };
   }
   return null;
 }
@@ -54,6 +56,9 @@ function unavailableName(spec: RollSpec, catalog: Catalog): string | null {
     const flavor = catalog.flavors.find((f) => f.id === spec.flavorId);
     return !flavor ? 'un producto' : flavor.available ? null : flavor.name;
   }
+  const filling = catalog.fillings.find((f) => f.id === spec.fillingId);
+  if (!filling) return 'un producto';
+  if (!filling.available) return filling.name;
   const cover = catalog.covers.find((c) => c.id === spec.coverId);
   if (!cover) return 'un producto';
   if (!cover.available) return cover.name;
@@ -81,7 +86,7 @@ export function restoreCart(raw: string | null, catalog: Catalog): { cart: Cart;
   const removed: string[] = [];
   for (const item of data) {
     if (!item || typeof item !== 'object') continue;
-    const spec = parseSpec((item as Record<string, unknown>).spec);
+    const spec = parseSpec((item as Record<string, unknown>).spec, catalog);
     if (!spec) continue;
     if (spec.kind === 'custom' && spec.toppingIds.length > catalog.maxToppings) continue;
     const bad = unavailableName(spec, catalog);

@@ -3,11 +3,12 @@
 // a la izquierda, texto y botón a la derecha, y abajo una fila con cifras grandes).
 import { storeSettings } from '../data/store-settings';
 import { formatWeekdays } from '../lib/delivery';
+import { formatSolesShort } from '../lib/pricing';
 
 const days = formatWeekdays(storeSettings.deliveryWeekdays);
 
 const steps = [
-  { title: 'Arma o elige', text: 'Arma tu rol con la cobertura y los toppings que quieras, o elige un sabor de la casa.' },
+  { title: 'Arma o elige', text: 'Arma tu rol con el relleno, la cobertura y los toppings que quieras, o elige un sabor de la casa.' },
   { title: 'Revisa tu pedido', text: 'Ajusta las cantidades, elige el día de entrega y deja tu nombre y distrito.' },
   { title: 'Confirma por WhatsApp', text: 'El mensaje sale listo con todo tu pedido: lo envías y te confirmamos.' },
 ];
@@ -21,7 +22,7 @@ const steps = [
   </h2>
 
   <div class="aside">
-    <p>Todo el pedido se arma aquí y se confirma por WhatsApp. Entregamos {days}, y desde {storeSettings.freeShippingFrom} roles el envío es gratis.</p>
+    <p>Todo el pedido se arma aquí y se confirma por WhatsApp. Entregamos {days}, y en compras desde {formatSolesShort(storeSettings.freeShippingMin)} el envío es gratis.</p>
     <a class="button" href="#arma-tu-rol">Empieza a armar</a>
   </div>
 

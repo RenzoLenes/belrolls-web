@@ -40,7 +40,7 @@ describe('pnpm check:launch', () => {
       'El catálogo tiene valores de muestra',
       'Los ajustes de la tienda tienen valores de muestra',
       'Falta el dominio',
-      'Precio base y precio de cada cobertura y topping',
+      'Precio base y precio de cada relleno, cobertura y topping',
       'si 3 toppings es un buen máximo',
       'Lista de sabores de la casa con su precio',
       'anticipación',
@@ -48,11 +48,11 @@ describe('pnpm check:launch', () => {
       'Logo original y fotos sin texto encima',
       'el rol generado se parece al suyo',
       '«hechos a mano»',
-      'Roles de canela hechos a pedido.',
+      'Roles de canela hechos a pedido. Arma el tuyo con relleno, cobertura y toppings, o elige un sabor de la casa.',
       'Arma o elige',
       'Revisa tu pedido',
       'Confirma por WhatsApp',
-      'Chocolúcuma',
+      'Lúcuma con chocolate',
     ]) {
       expect(out).toContain(text);
     }

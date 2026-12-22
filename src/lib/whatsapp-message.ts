@@ -2,7 +2,7 @@ import type { Catalog } from '../data/catalog';
 import type { StoreSettings } from '../data/store-settings';
 import type { Cart } from './cart';
 import { formatDeliveryDate } from './delivery';
-import { cartTotal, describeRoll, formatSoles, rollCount, unitPrice } from './pricing';
+import { amountUntilFreeShipping, cartTotal, describeRoll, formatSoles, unitPrice } from './pricing';
 
 export interface OrderDetails {
   name: string;
@@ -31,7 +31,7 @@ export function buildOrderMessage(
     const each = line.qty > 1 ? ' c/u' : '';
     return `${line.qty} x ${describeRoll(line.spec, catalog)} (${unit}${each})`;
   });
-  const shipping = rollCount(cart) >= settings.freeShippingFrom ? 'envío gratis' : 'envío por coordinar';
+  const shipping = amountUntilFreeShipping(cart, catalog, settings) === 0 ? 'envío gratis' : 'envío por coordinar';
 
   const message = [
     '¡Hola, Belrolls! Quiero hacer este pedido:',

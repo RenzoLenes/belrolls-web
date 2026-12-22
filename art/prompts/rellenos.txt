@@ -1,0 +1,13 @@
+Use your built-in image_gen tool. You are producing aligned layers for an interactive 'build your cinnamon roll' web page. Attached: ref/base.png = the exact unglazed cinnamon roll used on the page (1254x1254, real alpha transparent background). ref/nutella.png = how this bakery's chocolate-hazelnut spread really looks.
+
+Make 3 images, one at a time, each an EDIT of ref/base.png (never of each other), square, real alpha transparent background, no shadow on the floor, no plate, no text, no props:
+
+1. chocolate.png — exactly the same roll, same position, size, angle, light and silhouette. The ONLY change: the filling rolled inside the spiral is dark chocolate ganache instead of cinnamon sugar. The dark spiral line visible on top (and where the layers show on the side) becomes a darker, slightly glossy chocolate filling peeking out between the dough layers. No topping, no glaze poured on top: the dough stays bare, only the swirl filling changes.
+2. nutella.png — same rules; the swirl filling is chocolate-hazelnut spread like ref/nutella.png: medium-dark milky brown, creamy and glossy, a bit oozing between the layers.
+3. manjar.png — same rules; the swirl filling is Peruvian manjar blanco (dulce de leche): light caramel color, creamy and glossy, a bit oozing between the layers.
+
+The three must read clearly different from each other and from the cinnamon original at a glance, but stay photorealistic and handmade.
+
+Alignment is the critical requirement: when overlaid on ref/base.png the dough must not move. After generating, resize to exactly 1254x1254 if needed and measure: compare the alpha masks (alpha>=128) with ref/base.png. If the differing pixels exceed 1% of the base mask area, regenerate that edit; at most 2 retries per image. If a small scale/offset remains, report it.
+
+(Resultado: art/fill-chocolate.png, art/fill-nutella.png, art/fill-manjar.png; siluetas 0,50 %, 0,60 % y 0,18 %.)

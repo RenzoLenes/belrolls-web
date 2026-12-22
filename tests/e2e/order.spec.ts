@@ -5,10 +5,10 @@ import { expect, test, type Page } from '@playwright/test';
 const LIMA_SUNDAY = new Date('2026-12-20T13:00:00-05:00');
 const LIMA_WEDNESDAY = new Date('2026-12-23T13:00:00-05:00');
 
-const nutella = { kind: 'custom', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] };
+const nutella = { kind: 'custom', fillingId: 'canela', coverId: 'nutella', toppingIds: ['fresas', 'pecanas'] };
 const choco = { kind: 'flavor', flavorId: 'chocolucuma' };
 const line = (spec: typeof nutella | typeof choco, qty: number) => ({
-  key: spec.kind === 'flavor' ? `flavor:${(spec as typeof choco).flavorId}` : 'custom:nutella:fresas,pecanas',
+  key: spec.kind === 'flavor' ? `flavor:${(spec as typeof choco).flavorId}` : 'custom:canela:nutella:fresas,pecanas',
   qty,
   spec,
 });
@@ -17,7 +17,7 @@ type StoreJson = { catalog: any; settings: any };
 
 // Reemplaza los datos incrustados en #store-data antes de que la página los lea.
 async function withStoreData(page: Page, mutate: (data: StoreJson) => void) {
-  await page.route('http://localhost:4321/', async (route) => {
+  await page.route((url) => url.pathname === '/', async (route) => {
     const response = await route.fetch();
     const html = await response.text();
     const body = html.replace(
@@ -61,16 +61,16 @@ test.beforeEach(async ({ page, context }) => {
   await page.clock.setFixedTime(LIMA_SUNDAY);
 });
 
-test('con 2 roles falta 1 para el envío gratis; con 3 ya lo tiene', async ({ page }) => {
-  await seedCart(page, [line(nutella, 2)]);
-  await expect(page.locator('[data-open-order]')).toContainText('2');
+test('con S/ 18.50 faltan S/ 16.50 para el envío gratis; al pasar de S/ 35 ya lo tiene', async ({ page }) => {
+  await seedCart(page, [line(nutella, 1)]);
+  await expect(page.locator('[data-open-order]')).toContainText('1');
   const dialog = await openOrder(page);
-  await expect(dialog.getByText('Te falta 1 rol para el envío gratis')).toBeVisible();
+  await expect(dialog.getByText('Te faltan S/ 16.50 para el envío gratis')).toBeVisible();
   await expect(dialog.getByText('El envío se coordina por WhatsApp')).toBeVisible();
   await dialog.getByRole('button', { name: /^Agregar uno/ }).click();
   await expect(dialog.getByText('Tienes envío gratis')).toBeVisible();
   await expect(dialog.getByText('El envío se coordina por WhatsApp')).toBeHidden();
-  await expect(page.locator('[data-open-order]')).toContainText('3');
+  await expect(page.locator('[data-open-order]')).toContainText('2');
 });
 
 test('ofrece el miércoles 23, el viernes 25 y el lunes 28', async ({ page }) => {
@@ -107,7 +107,7 @@ test('sin nombre o distrito el botón enfoca el campo vacío y explica qué falt
   await expect(district).toBeFocused();
 
   await expect(dialog).toBeVisible();
-  expect(page.url()).toBe('http://localhost:4321/');
+  expect(new URL(page.url()).pathname).toBe('/');
   expect(waRequests).toEqual([]);
 });
 
@@ -125,10 +125,10 @@ test('completo, el botón es un enlace con el mensaje exacto', async ({ page }) 
     [
       '¡Hola, Belrolls! Quiero hacer este pedido:',
       '',
-      '2 x Rol armado: Nutella con fresas y pecanas (S/ 21.00 c/u)',
-      '1 x Chocolúcuma (S/ 15.00)',
+      '2 x Rol armado: Nutella con fresas y pecanas (S/ 18.50 c/u)',
+      '1 x Lúcuma con chocolate (S/ 21.00)',
       '',
-      'Total: S/ 57.00 + envío gratis',
+      'Total: S/ 58.00 + envío gratis',
       'Entrega: miércoles 23 de diciembre',
       'Nombre: Ana & José',
       'Distrito: Miraflores',
@@ -157,7 +157,7 @@ test('con la pestaña abierta desde antes, un día vencido no se envía', async 
   await expect(dialog.getByRole('radio', { name: 'viernes 25 de diciembre' })).toBeFocused();
   await expect(dialog.getByRole('radio', { name: 'miércoles 30 de diciembre' })).toBeVisible();
   for (const radio of await dialog.getByRole('radio').all()) await expect(radio).not.toBeChecked();
-  expect(page.url()).toBe('http://localhost:4321/');
+  expect(new URL(page.url()).pathname).toBe('/');
   expect(waRequests).toEqual([]);
 
   await dialog.getByRole('radio', { name: 'viernes 25 de diciembre' }).check();
@@ -229,15 +229,15 @@ test('con la cocina cerrada sin fecha y el pedido vacío, se anuncian nuevas fec
 test('al recargar, el pedido sigue ahí con sus cambios', async ({ page }) => {
   await seedCart(page, [line(nutella, 1), line(choco, 1)]);
   let dialog = await openOrder(page);
-  await dialog.getByRole('button', { name: /^Agregar uno: Chocolúcuma/ }).click();
+  await dialog.getByRole('button', { name: /^Agregar uno: Lúcuma con chocolate/ }).click();
   await dialog.getByRole('button', { name: /^Quitar Rol armado/ }).click();
   await expect(dialog.getByRole('listitem')).toHaveCount(1);
   await page.reload();
   await expect(page.locator('[data-open-order]')).toContainText('2');
   dialog = await openOrder(page);
   await expect(dialog.getByRole('listitem')).toHaveCount(1);
-  await expect(dialog.getByRole('listitem')).toContainText('Chocolúcuma');
-  await expect(dialog.getByRole('listitem')).toContainText('S/ 30.00');
+  await expect(dialog.getByRole('listitem')).toContainText('Lúcuma con chocolate');
+  await expect(dialog.getByRole('listitem')).toContainText('S/ 42.00');
 });
 
 test('un producto deshabilitado se retira y se avisa', async ({ page }) => {
@@ -251,7 +251,7 @@ test('un producto deshabilitado se retira y se avisa', async ({ page }) => {
   });
   await page.reload();
   const dialog = await openOrder(page);
-  await expect(dialog.getByText('Retiramos de tu pedido: Chocolúcuma, ya no está disponible.')).toBeVisible();
+  await expect(dialog.getByText('Retiramos de tu pedido: Lúcuma con chocolate, ya no está disponible.')).toBeVisible();
   await expect(dialog.getByRole('listitem')).toHaveCount(1);
 });
 
@@ -280,6 +280,9 @@ test('«Ver mi pedido» del armador abre el panel', async ({ page }) => {
   await section.scrollIntoViewIfNeeded();
   await expect(section).toHaveAttribute('data-ready', 'true');
   const cta = section.locator('[data-cta]');
+  await section.getByRole('button', { name: /^Manjar Incluido/ }).click();
+  await cta.click();
+  await expect(section.locator('[data-options]')).toHaveAttribute('aria-label', 'Coberturas');
   await section.getByRole('button', { name: /^Nutella/ }).click();
   await cta.click();
   await cta.click();
@@ -287,7 +290,9 @@ test('«Ver mi pedido» del armador abre el panel', async ({ page }) => {
   await section.getByRole('button', { name: 'Ver mi pedido' }).click();
   const dialog = page.getByRole('dialog', { name: 'Tu pedido' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('listitem')).toContainText('Rol armado: Nutella');
+  // El relleno elegido aparece en el texto de la línea; el precio suma la cobertura exclusiva (16 + 2.50 = S/ 18.50).
+  await expect(dialog.getByRole('listitem')).toContainText('Rol armado: Nutella, relleno de manjar');
+  await expect(dialog.getByRole('listitem')).toContainText('S/ 18.50');
 });
 
 test.describe('portapapeles', () => {
@@ -302,7 +307,7 @@ test.describe('portapapeles', () => {
     await expect(dialog.getByText('Pedido copiado')).toBeVisible();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toBe(decodedText(await waLink(page).getAttribute('href')));
-    expect(copied).toContain('1 x Chocolúcuma (S/ 15.00)');
+    expect(copied).toContain('1 x Lúcuma con chocolate (S/ 21.00)');
     expect(copied).toContain('Nombre: Ana');
   });
 });
