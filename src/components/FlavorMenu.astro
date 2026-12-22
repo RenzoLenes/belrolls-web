@@ -206,7 +206,9 @@ const SHAPES: Record<Flavor['shape'], string> = {
   }
   .name {
     position: absolute;
-    bottom: -14px;
+    /* Anclado por arriba (donde quedaría con una línea): si el nombre baja a dos líneas,
+       crece hacia abajo y no tapa el precio. */
+    top: calc(100% - 16px);
     left: 50%;
     transform: translateX(-50%);
     margin: 0;
