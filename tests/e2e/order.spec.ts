@@ -61,11 +61,11 @@ test.beforeEach(async ({ page, context }) => {
   await page.clock.setFixedTime(LIMA_SUNDAY);
 });
 
-test('con S/ 25 faltan S/ 10.00 para el envío gratis; al pasar de S/ 35 ya lo tiene', async ({ page }) => {
+test('con S/ 18.50 faltan S/ 16.50 para el envío gratis; al pasar de S/ 35 ya lo tiene', async ({ page }) => {
   await seedCart(page, [line(nutella, 1)]);
   await expect(page.locator('[data-open-order]')).toContainText('1');
   const dialog = await openOrder(page);
-  await expect(dialog.getByText('Te faltan S/ 10.00 para el envío gratis')).toBeVisible();
+  await expect(dialog.getByText('Te faltan S/ 16.50 para el envío gratis')).toBeVisible();
   await expect(dialog.getByText('El envío se coordina por WhatsApp')).toBeVisible();
   await dialog.getByRole('button', { name: /^Agregar uno/ }).click();
   await expect(dialog.getByText('Tienes envío gratis')).toBeVisible();
@@ -125,10 +125,10 @@ test('completo, el botón es un enlace con el mensaje exacto', async ({ page }) 
     [
       '¡Hola, Belrolls! Quiero hacer este pedido:',
       '',
-      '2 x Rol armado: Nutella con fresas y pecanas (S/ 25.00 c/u)',
+      '2 x Rol armado: Nutella con fresas y pecanas (S/ 18.50 c/u)',
       '1 x Lúcuma con chocolate (S/ 21.00)',
       '',
-      'Total: S/ 71.00 + envío gratis',
+      'Total: S/ 58.00 + envío gratis',
       'Entrega: miércoles 23 de diciembre',
       'Nombre: Ana & José',
       'Distrito: Miraflores',
@@ -280,7 +280,7 @@ test('«Ver mi pedido» del armador abre el panel', async ({ page }) => {
   await section.scrollIntoViewIfNeeded();
   await expect(section).toHaveAttribute('data-ready', 'true');
   const cta = section.locator('[data-cta]');
-  await section.getByRole('button', { name: /^Manjar/ }).click();
+  await section.getByRole('button', { name: /^Manjar Incluido/ }).click();
   await cta.click();
   await expect(section.locator('[data-options]')).toHaveAttribute('aria-label', 'Coberturas');
   await section.getByRole('button', { name: /^Nutella/ }).click();
@@ -290,9 +290,9 @@ test('«Ver mi pedido» del armador abre el panel', async ({ page }) => {
   await section.getByRole('button', { name: 'Ver mi pedido' }).click();
   const dialog = page.getByRole('dialog', { name: 'Tu pedido' });
   await expect(dialog).toBeVisible();
-  // Un relleno de pago aparece en el texto de la línea y en su precio (16 + 2 + 3 = S/ 21.00).
+  // El relleno elegido aparece en el texto de la línea; el precio suma la cobertura exclusiva (16 + 2.50 = S/ 18.50).
   await expect(dialog.getByRole('listitem')).toContainText('Rol armado: Nutella, relleno de manjar');
-  await expect(dialog.getByRole('listitem')).toContainText('S/ 21.00');
+  await expect(dialog.getByRole('listitem')).toContainText('S/ 18.50');
 });
 
 test.describe('portapapeles', () => {

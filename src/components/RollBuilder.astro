@@ -110,7 +110,8 @@ import { formatSoles } from '../lib/pricing';
     min-height: 640px;
     padding: 32px clamp(24px, 4.4vw, 72px);
     display: grid;
-    grid-template: auto 1fr auto / minmax(260px, 1fr) minmax(0, 1.9fr) minmax(260px, 1fr);
+    /* La fila del medio no crece con su contenido: si las opciones no entran, la lista se desplaza. */
+    grid-template: auto minmax(0, 1fr) auto / minmax(260px, 1fr) minmax(0, 1.9fr) minmax(260px, 1fr);
     gap: 0 24px;
   }
   .note {
@@ -126,12 +127,17 @@ import { formatSoles } from '../lib/pricing';
     grid-area: 2 / 1;
     align-self: center;
     z-index: 2;
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+    min-height: 0;
   }
   .title {
     font: 400 clamp(44px, 5vw, 80px) / 0.98 var(--font-display);
     letter-spacing: -0.01em;
     margin: 0 0 26px;
     min-height: 2em;
+    flex: none;
   }
   .title :global(em) {
     font: 400 0.8em / 1 var(--font-script);
@@ -154,6 +160,21 @@ import { formatSoles } from '../lib/pricing';
     gap: 10px;
     width: min(100%, 300px);
     transition: opacity 0.3s;
+    /* Con muchas opciones (12 coberturas) la lista se desplaza dentro de su columna. El relleno
+       interior deja ver el borde de foco; el margen negativo lo compensa. */
+    min-height: 0;
+    grid-auto-rows: max-content;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #ffffff40 transparent;
+    padding: 4px;
+    margin: -4px;
+    scroll-padding-block: 8px;
+  }
+  /* Quedan opciones más abajo: el final de la lista se desvanece. */
+  .options:global(.more) {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
   }
   .options:global(.out) {
     opacity: 0;
@@ -226,6 +247,7 @@ import { formatSoles } from '../lib/pricing';
     opacity: 0.85;
   }
   .limit {
+    flex: none;
     margin: 12px 0 0;
     min-height: 1.5em;
     font-size: 14px;
@@ -417,6 +439,8 @@ import { formatSoles } from '../lib/pricing';
       width: 100%;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
+      /* En celular la sección crece con la lista: no hay desplazamiento interno. */
+      overflow: visible;
     }
     .options :global(.opt) {
       gap: 9px;

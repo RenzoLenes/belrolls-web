@@ -42,7 +42,7 @@ test('pedido completo en el celular: un rol armado y dos sabores llegan al enví
   await cta.click();
   await builderOption(page, 'Fresas').click();
   await builderOption(page, 'Pecanas').click();
-  await expect(builder.locator('[data-price-text]')).toHaveText('S/ 28.00');
+  await expect(builder.locator('[data-price-text]')).toHaveText('S/ 21.00');
   await cta.click();
   await expect(cta).toHaveText('Agregar al pedido');
   await cta.click();
@@ -74,11 +74,11 @@ test('pedido completo en el celular: un rol armado y dos sabores llegan al enví
     [
       '¡Hola, Belrolls! Quiero hacer este pedido:',
       '',
-      '1 x Rol armado: Nutella, relleno de nutella, con fresas y pecanas (S/ 28.00)',
+      '1 x Rol armado: Nutella, relleno de nutella, con fresas y pecanas (S/ 21.00)',
       '1 x Fresas con manjar (S/ 16.00)',
       '1 x Tres leches (S/ 16.00)',
       '',
-      'Total: S/ 60.00 + envío gratis',
+      'Total: S/ 53.00 + envío gratis',
       'Entrega: miércoles 23 de diciembre',
       'Nombre: Ana',
       'Distrito: Miraflores',
@@ -143,7 +143,7 @@ test('recorrido completo solo con teclado', async ({ page }) => {
   await tabUntil(page, startsWith('Pecanas'));
   await page.keyboard.press('Space');
   await expect(builderOption(page, 'Pecanas')).toHaveAttribute('aria-pressed', 'true');
-  await expect(builder.locator('[data-price-text]')).toHaveText('S/ 25.00');
+  await expect(builder.locator('[data-price-text]')).toHaveText('S/ 18.50');
   await idle();
 
   // «Sigue: ver mi rol» y «Agregar al pedido».
@@ -172,7 +172,7 @@ test('recorrido completo solo con teclado', async ({ page }) => {
   const link = dialog.getByRole('link', { name: 'Pedir por WhatsApp' });
   await expect(link).toBeFocused();
   const text = decodedText(await link.getAttribute('href'));
-  expect(text).toContain('1 x Rol armado: Nutella con fresas y pecanas (S/ 25.00)');
+  expect(text).toContain('1 x Rol armado: Nutella con fresas y pecanas (S/ 18.50)');
   expect(text).not.toContain('relleno de');
   expect(text).toContain('Entrega: miércoles 23 de diciembre');
   expect(text).toContain('Nombre: Ana');

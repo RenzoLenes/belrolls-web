@@ -120,15 +120,27 @@ describe('recuperación endurecida', () => {
     expect(cart[0].qty).toBe(2);
   });
   it('descarta roles armados con más de 3 toppings distintos', () => {
-    const raw = JSON.stringify([line(['fresas', 'arandanos', 'pecanas', 'oreo']), line(['oreo'])]);
+    const raw = JSON.stringify([line(['fresas', 'arandanos', 'pecanas', 'durazno']), line(['durazno'])]);
     const { cart, removed } = restoreCart(raw, catalog);
     expect(cart).toHaveLength(1);
-    expect(cart[0].spec).toEqual(custom(['oreo']));
+    expect(cart[0].spec).toEqual(custom(['durazno']));
     expect(removed).toEqual([]);
   });
   it('cuatro repetidos de un mismo topping cuentan como uno', () => {
-    const { cart } = restoreCart(JSON.stringify([line(['oreo', 'oreo', 'oreo', 'oreo'])]), catalog);
+    const { cart } = restoreCart(JSON.stringify([line(['durazno', 'durazno', 'durazno', 'durazno'])]), catalog);
     expect(cart).toHaveLength(1);
-    expect(cart[0].spec).toEqual(custom(['oreo']));
+    expect(cart[0].spec).toEqual(custom(['durazno']));
+  });
+  // Pedidos guardados antes de la carta real: la cobertura Maracumango y el topping Oreo ya no existen.
+  it('retira sin romperse los roles con opciones que ya no se venden', () => {
+    const old = [
+      { key: 'a', qty: 1, spec: { kind: 'custom', fillingId: 'canela', coverId: 'maracumango', toppingIds: [] } },
+      { key: 'b', qty: 2, spec: { kind: 'custom', fillingId: 'manjar', coverId: 'nutella', toppingIds: ['fresas', 'oreo'] } },
+      { key: 'c', qty: 1, spec: { kind: 'custom', fillingId: 'canela', coverId: 'caramelo', toppingIds: ['fresas'] } },
+    ];
+    const { cart, removed } = restoreCart(JSON.stringify(old), catalog);
+    expect(cart).toHaveLength(1);
+    expect(cart[0].spec).toEqual({ kind: 'custom', fillingId: 'canela', coverId: 'caramelo', toppingIds: ['fresas'] });
+    expect(removed).toEqual(['un producto']);
   });
 });

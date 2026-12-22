@@ -44,6 +44,17 @@ describe('catalog', () => {
     for (const f of rest) expect(!!f.piped, f.id).toBe(!!f.bag);
   });
 
+  it('los toppings van incluidos y se eligen hasta 3', () => {
+    expect(catalog.maxToppings).toBe(3);
+    for (const t of catalog.toppings) expect(t.price, t.id).toBe(0);
+  });
+
+  it('las piezas de los toppings existen en public/', () => {
+    for (const t of catalog.toppings) {
+      for (const p of t.pieces) expect(existsSync(new URL(`../../public${p.src}`, import.meta.url)), p.src).toBe(true);
+    }
+  });
+
   it('hay al menos una cobertura disponible', () => {
     expect(catalog.covers.some((c) => c.available)).toBe(true);
   });

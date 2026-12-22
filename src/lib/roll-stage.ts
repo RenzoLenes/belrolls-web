@@ -30,6 +30,13 @@ const INJECT = { x: 476, y: 382, depth: 46 };
 // La imagen (420 × 1008, cuadro completo) se dibuja a 210 × 504. La punta medida queda en
 // (103.8, 492.5); se ancla unos 5 px más arriba, en la boca de la boquilla, como en la prueba.
 const BAG = { w: 210, h: 504, tipX: 103.6, tipY: 487, tilt: 10 };
+// Cuánto sube la manga sobre la punta a tamaño completo, ya inclinada (el borde opaco del nudo está
+// unas 10 unidades bajo el borde de la imagen) y con el estirón del apretón (hasta 4 %).
+const BAG_RISE = 481 * 1.04;
+// La manga se achica hasta que entra entera bajo el borde de arriba de la sección, con este aire en px;
+// nunca a menos de BAG_MIN_SCALE.
+const BAG_MARGIN_PX = 10;
+const BAG_MIN_SCALE = 0.4;
 // El rol se hincha desde su base.
 const PUFF = { x: 495, y: 880 };
 // Tiempos en ms: baja, entra, aprieta, sale despacio y se va (unos 2,3 s en total).
@@ -85,7 +92,11 @@ export function preloadImages(srcs: string[]): void {
 let stageCount = 0;
 
 // plain: el rol sin relleno que la página pinta debajo de la escena.
-export function createRollStage(svg: SVGSVGElement, options: { reducedMotion: boolean; plain: string }): RollStage {
+// frame: la caja que recorta la escena (la sección); la manga se achica para no cortarse en su borde.
+export function createRollStage(
+  svg: SVGSVGElement,
+  options: { reducedMotion: boolean; plain: string; frame?: Element },
+): RollStage {
   const still = options.reducedMotion;
   const plain = options.plain;
   const prefix = `rs${++stageCount}`;
@@ -190,10 +201,22 @@ export function createRollStage(svg: SVGSVGElement, options: { reducedMotion: bo
     return true;
   }
 
+  // Escala de la manga: 1 si cabe entera sobre la boquilla; si no, la que la deja justo bajo el borde
+  // de arriba del marco. Se mide en cada inyección: depende del tamaño de la pantalla.
+  function bagScale() {
+    const ctm = svg.getScreenCTM();
+    const frame = options.frame?.getBoundingClientRect();
+    if (!ctm || !frame || ctm.d <= 0) return 1;
+    const room = (ctm.d * INJECT.y + ctm.f - frame.top - BAG_MARGIN_PX) / ctm.d;
+    return clamp(room / BAG_RISE, BAG_MIN_SCALE, 1);
+  }
+
   // La manga baja, mete la boquilla en el centro, aprieta (el rol se hincha apenas y el relleno
   // corre por la espiral), sale despacio dejando un copito y se va.
   async function inject(layer: string, piped: string, bagSrc: string) {
     const { x, y, depth } = INJECT;
+    // Tamaño de la manga; los recorridos de entrada y salida se achican con ella.
+    const k = bagScale();
     const full = { width: 1000, height: 1000 };
     // Todo el rol va dentro del grupo que se hincha, sobre una copia opaca del rol solo:
     // al crecer (nunca baja de 1) tapa la base de la página y no se ve un doble borde.
@@ -216,7 +239,7 @@ export function createRollStage(svg: SVGSVGElement, options: { reducedMotion: bo
     const placeBag = (px: number, py: number, squeeze = 1) =>
       bagG.setAttribute(
         'transform',
-        `translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${BAG.tilt}) scale(${squeeze.toFixed(4)} ${(2 - squeeze).toFixed(4)}) translate(${-BAG.tipX} ${-BAG.tipY})`,
+        `translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${BAG.tilt}) scale(${(k * squeeze).toFixed(4)} ${(k * (2 - squeeze)).toFixed(4)}) translate(${-BAG.tipX} ${-BAG.tipY})`,
       );
     ell(spreadE, x, y, 0, 0);
     ell(dollopE, x, y, 0, 0);
@@ -224,7 +247,7 @@ export function createRollStage(svg: SVGSVGElement, options: { reducedMotion: bo
       // 1. Baja y mete la boquilla en el centro de la espiral.
       await animate(BAG_MS.enter, (t) => {
         const e = easeOut(t);
-        placeBag(x + 70 * (1 - e), y - 230 * (1 - e));
+        placeBag(x + 70 * k * (1 - e), y - 230 * k * (1 - e));
         bagG.setAttribute('opacity', String(t));
       });
       await animate(BAG_MS.insert, (t) => placeBag(x, y + depth * easeInOut3(t)));
@@ -240,14 +263,14 @@ export function createRollStage(svg: SVGSVGElement, options: { reducedMotion: bo
       // 3. Sale despacio y deja un copito de relleno arriba.
       top.setAttribute('opacity', '1');
       await animate(BAG_MS.pull, (t) => {
-        placeBag(x + 6 * Math.sin(t * Math.PI * 2) * (1 - t), y + depth * (1 - easeInOut3(t)), 1 + 0.03 * Math.sin(t * 18));
+        placeBag(x + 6 * k * Math.sin(t * Math.PI * 2) * (1 - t), y + depth * (1 - easeInOut3(t)), 1 + 0.03 * Math.sin(t * 18));
         const r = 85 * easeOut(t);
         ell(dollopE, x, y - 10 * t, r, r * 0.8);
         puff(1.004 - 0.004 * t);
       });
       // 4. Se va.
       await animate(BAG_MS.leave, (t) => {
-        placeBag(x + 60 * t, y - 230 * easeIn3(t));
+        placeBag(x + 60 * k * t, y - 230 * k * easeIn3(t));
         bagG.setAttribute('opacity', String(1 - t));
       });
     } finally {

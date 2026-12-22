@@ -19,9 +19,19 @@ ART = ROOT / 'art'
 OUT = ROOT / 'public' / 'builder'
 CANVAS = 1000
 MAX_SILHOUETTE_DIFF = 0.01
-COVERS = ['frosting', 'nutella', 'manjar', 'maracumango']
-FILLINGS = ['chocolate', 'nutella', 'manjar']
-SHEETS = [('fresas', 'fresa', 5), ('arandanos', 'arandano', 10), ('pecanas', 'pecana', 12), ('oreo', 'oreo', 12)]
+COVERS = [
+    'caramelo', 'chocolate', 'manjar', 'crocante-manzana', 'tres-leches', 'arandano',
+    'fresa', 'frosting', 'avellana', 'nutella', 'lucuma', 'pistacho',
+]
+FILLINGS = ['chocolate', 'manjar', 'manzana', 'arandano', 'durazno', 'limon', 'avellana', 'nutella', 'lucuma', 'pistacho']
+SHEETS = [
+    ('chispas-chocolate', 'chispas-chocolate', 12),
+    ('fresas', 'fresa', 5),
+    ('pecanas', 'pecana', 12),
+    ('arandanos', 'arandano', 10),
+    ('durazno', 'durazno', 6),
+    ('chispas-colores', 'chispas-colores', 12),
+]
 PIECE_MAX = 320
 BAG_SIZE = (420, 1008)
 

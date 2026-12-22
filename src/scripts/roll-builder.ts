@@ -54,24 +54,30 @@ function initBuilder(root: HTMLElement) {
   };
 
   /* ---------- Carga diferida ---------- */
-  // Al acercarse la sección: rol base, espirales de los rellenos (la primera elección), coberturas y chorros.
-  // El rol con el copito y la manga de cada relleno, cuando la sección ya entró a la pantalla. Las piezas de los
-  // toppings y sus muestras esperan a la primera cobertura elegida (llegan mientras cae el chorro),
-  // para no sumar su peso a la primera carga de la portada.
+  // Con 11 rellenos y 12 coberturas el arte pesa varios MB: se pide por etapas, nunca en la primera carga.
+  // Al acercarse la sección (en celular ya está a una pantalla de la portada): solo el rol base.
+  // Con la sección en pantalla: lo de cada relleno (espiral, rol con el copito y manga), el primer paso.
+  // Al pasar a Cobertura: coberturas y chorros. Las piezas de los toppings y sus muestras esperan a la
+  // primera cobertura elegida (llegan mientras cae el chorro).
   let stage: RollStage | null = null;
   let toppingArt = false;
+  let coverArt = false;
   function activate() {
     if (stage) return stage;
-    stage = createRollStage(svg, { reducedMotion: still, plain: base.dataset.src! });
+    stage = createRollStage(svg, { reducedMotion: still, plain: base.dataset.src!, frame: root });
     base.setAttribute('href', base.dataset.src!);
-    preloadImages(fillings.map((f) => f.layer));
-    preloadImages(covers.flatMap((c) => [c.layer, c.stream]));
     paintSwatches();
     root.dataset.ready = 'true';
     return stage;
   }
-  function loadBagArt() {
-    preloadImages(fillings.flatMap((f) => [f.piped, f.bag].filter((src): src is string => !!src)));
+  function loadFillingArt() {
+    activate();
+    preloadImages(fillings.flatMap((f) => [f.layer, f.piped, f.bag].filter((src): src is string => !!src)));
+  }
+  function loadCoverArt() {
+    if (coverArt) return;
+    coverArt = true;
+    preloadImages(covers.flatMap((c) => [c.layer, c.stream]));
   }
   function loadToppingArt() {
     if (toppingArt) return;
@@ -100,8 +106,8 @@ function initBuilder(root: HTMLElement) {
   function watch() {
     // Una pantalla de margen arriba y abajo: carga antes de que la sección se vea.
     whenNear('100% 0px', activate);
-    // Ya dentro de la pantalla (no solo asomando bajo la portada): el rol con el copito y las mangas.
-    whenNear('0px 0px -25% 0px', loadBagArt);
+    // Ya dentro de la pantalla (no solo asomando bajo la portada): el arte de los rellenos.
+    whenNear('0px 0px -25% 0px', loadFillingArt);
   }
   if (document.readyState === 'complete') watch();
   else window.addEventListener('load', watch, { once: true });
@@ -197,6 +203,7 @@ function initBuilder(root: HTMLElement) {
   function go(step: number) {
     if (step === state.step) return;
     state.step = step;
+    if (step > 0) loadCoverArt();
     // Las opciones que se van no se pueden tocar durante el fundido.
     options.inert = true;
     title.classList.add('out');
@@ -275,8 +282,17 @@ function initBuilder(root: HTMLElement) {
       );
       paintSwatches();
     }
+    options.scrollTop = 0;
+    markMore();
     render();
   }
+
+  // Si la lista se desplaza (escritorio con muchas opciones), el final se desvanece mientras quede algo abajo.
+  function markMore() {
+    options.classList.toggle('more', options.scrollHeight - options.scrollTop - options.clientHeight > 2);
+  }
+  options.addEventListener('scroll', markMore, { passive: true });
+  window.addEventListener('resize', markMore);
 
   // Sin cobertura se muestra el precio del rol solo, como en la prueba.
   function total() {
@@ -331,7 +347,8 @@ function initBuilder(root: HTMLElement) {
       ...rows.map((r) => {
         const li = document.createElement('li');
         const name = document.createElement('span');
-        name.textContent = r === state.filling ? `Relleno de ${r.name}` : r.name;
+        // «Solo canela» (el incluido) ya dice lo que es; los demás rellenos se anuncian como tales.
+        name.textContent = r === state.filling && r.id !== catalog.fillings[0].id ? `Relleno de ${r.name}` : r.name;
         li.append(name);
         if (r !== state.cover && r !== state.filling) {
           const x = document.createElement('button');
@@ -400,6 +417,12 @@ function initBuilder(root: HTMLElement) {
     });
   }
 
+  // Quien apunta al botón «Sigue: cobertura» ya va a elegir cobertura: se adelanta su arte.
+  for (const type of ['pointerenter', 'focus', 'touchstart']) {
+    cta.addEventListener(type, () => {
+      if (stage && state.step === 0) loadCoverArt();
+    }, { passive: true });
+  }
   cta.addEventListener('click', () => {
     if (performance.now() < state.addedUntil || (state.step > 0 && !state.cover)) return;
     if (state.step < 3) go(state.step + 1);
