@@ -51,15 +51,20 @@ export function limaStamp(at: Date | string): string {
 type Snapshot = Record<string, unknown>;
 const asSnap = (v: unknown): Snapshot => (v && typeof v === 'object' ? (v as Snapshot) : {});
 
+// Resumen de productos del evento «edited». R22 lo guarda en `itemsSummary` (y las líneas en
+// `items`); los eventos anteriores traían el resumen en `items` como texto.
+const itemsSummaryOf = (s: Snapshot): unknown =>
+  typeof s.itemsSummary === 'string' ? s.itemsSummary : typeof s.items === 'string' ? s.items : undefined;
+
 // Campos del evento «edited» (editSnapshot del servicio), en el orden en que se leen.
-const EDIT_FIELDS: { key: string; label: string; show: (v: unknown) => string }[] = [
+const EDIT_FIELDS: { key: string; label: string; show: (v: unknown) => string; get?: (s: Snapshot) => unknown }[] = [
   { key: 'customerName', label: 'Cliente', show: String },
   { key: 'customerPhone', label: 'Teléfono', show: (v) => displayPhone(String(v)) },
   { key: 'deliveryDate', label: 'Fecha de entrega', show: (v) => formatDay(String(v)) },
   { key: 'deliveryAddress', label: 'Dirección', show: String },
   { key: 'comment', label: 'Comentario', show: (v) => (v ? String(v) : 'sin comentario') },
   { key: 'paymentMethod', label: 'Método de pago', show: methodLabel },
-  { key: 'items', label: 'Productos', show: String },
+  { key: 'items', label: 'Productos', show: String, get: itemsSummaryOf },
   { key: 'total', label: 'Total', show: (v) => formatMoney(Number(v)) },
 ];
 
@@ -89,9 +94,11 @@ export function describeEvent(e: OrderEventRow): { text: string; when: string; c
       break;
     case 'edited':
       text = `${who} editó el pedido`;
-      changes = EDIT_FIELDS.filter((f) => JSON.stringify(before[f.key]) !== JSON.stringify(after[f.key])).map(
-        (f) => `${f.label}: ${f.show(before[f.key])} → ${f.show(after[f.key])}`,
-      );
+      changes = EDIT_FIELDS.flatMap((f) => {
+        const read = f.get ?? ((s: Snapshot) => s[f.key]);
+        const [a, b] = [read(before), read(after)];
+        return JSON.stringify(a) === JSON.stringify(b) ? [] : [`${f.label}: ${f.show(a)} → ${f.show(b)}`];
+      });
       break;
     default:
       text = `${who} cambió el pedido`;

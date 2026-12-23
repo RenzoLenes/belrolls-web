@@ -277,6 +277,8 @@ function saveCustomer(tx: Db, actor: Actor, p: ParsedOrder, saveAddress: boolean
 }
 
 // Foto pequeña de los campos editables, para el antes y después del evento «edited».
+// R22: `items` guarda lo cobrado por línea, porque replaceItems borra las filas viejas;
+// `itemsSummary` es el resumen que muestra el historial.
 function editSnapshot(d: OrderDetail) {
   return {
     customerName: d.customerName,
@@ -285,7 +287,15 @@ function editSnapshot(d: OrderDetail) {
     deliveryAddress: d.deliveryAddress,
     comment: d.comment,
     paymentMethod: d.paymentMethod,
-    items: d.itemsSummary,
+    itemsSummary: d.itemsSummary,
+    items: d.items.map((it) => ({
+      productId: it.productId,
+      name: it.productName,
+      kind: it.kind,
+      qty: it.qty,
+      listUnitPrice: it.listUnitPrice,
+      unitPrice: it.unitPrice,
+    })),
     total: d.total,
   };
 }

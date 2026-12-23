@@ -455,6 +455,15 @@ describe('historial y edición', () => {
     });
     expect(edited.text).toBe('Andrea Ventas editó el pedido');
     expect(edited.changes).toEqual(['Productos: 2× Clásico → 3× Clásico', 'Total: S/ 32.00 → S/ 48.00']);
+    // R22: con las líneas guardadas en el evento, el historial sigue mostrando el resumen.
+    const line = { productId: 'clasico', name: 'Clásico', kind: 'flavor', listUnitPrice: 1600 };
+    const withLines = describeEvent({
+      ...base,
+      type: 'edited',
+      before: { itemsSummary: '2× Clásico', items: [{ ...line, qty: 2, unitPrice: 1600 }], total: 3200, comment: null },
+      after: { itemsSummary: '3× Clásico', items: [{ ...line, qty: 3, unitPrice: 1600 }], total: 4800, comment: null },
+    });
+    expect(withLines.changes).toEqual(['Productos: 2× Clásico → 3× Clásico', 'Total: S/ 32.00 → S/ 48.00']);
   });
 
   it('arma el initial del POS desde el pedido guardado, con el precio cobrado en cada línea', () => {

@@ -329,10 +329,22 @@ describe('servicio de pedidos', () => {
       expect(d.events[0]!.after).toEqual({ number: r.number, total: 1600 });
       expect(d.events[1]).toMatchObject({ before: { payment: 'pending' }, after: { payment: 'paid' } });
       expect(d.events[2]).toMatchObject({ before: { delivery: 'pending' }, after: { delivery: 'on_the_way' } });
-      expect(d.events[3]!.before).toMatchObject({ deliveryAddress: 'Av. Lima 123', items: '1× Clásico', total: 1600 });
-      expect(d.events[3]!.after).toMatchObject({ deliveryAddress: 'Nueva 9', items: '3× Clásico', total: 4800 });
+      expect(d.events[3]!.before).toMatchObject({ deliveryAddress: 'Av. Lima 123', itemsSummary: '1× Clásico', total: 1600 });
+      expect(d.events[3]!.after).toMatchObject({ deliveryAddress: 'Nueva 9', itemsSummary: '3× Clásico', total: 4800 });
       expect(d.events[4]!.after).toEqual({ reason: 'duplicado' });
       expect(d.events[1]!.at).toEqual(t('2026-12-23T16:00:00Z'));
+    });
+
+    it('R22: el evento «edited» guarda las líneas cobradas antes y después', async () => {
+      const r = await newOrder({ lines: [flavorLine(2, 1200)] });
+      await editOrder(db, seller, r.id, makeInput({ lines: [flavorLine(3, 1600)] }));
+      const d = await getOrderFor(db, admin, r.number);
+      const edited = d.events.find((e) => e.type === 'edited')!;
+      const item = { productId: 'clasico', name: 'Clásico', kind: 'flavor', listUnitPrice: 1600 };
+      // Antes: el precio cobrado a mano (S/ 12), que replaceItems ya borró de order_items.
+      expect((edited.before as { items: unknown }).items).toEqual([{ ...item, qty: 2, unitPrice: 1200 }]);
+      expect((edited.after as { items: unknown }).items).toEqual([{ ...item, qty: 3, unitPrice: 1600 }]);
+      expect(d.items).toMatchObject([{ qty: 3, unitPrice: 1600 }]);
     });
 
     it('editar recalcula, cambia de cliente y no toca el estado de pago', async () => {
