@@ -5,7 +5,8 @@ import type { Actor, LineInput } from '../../../src/domain/types';
 import { seedCatalog } from '../../../src/server/catalog/seed';
 import { findCustomerByPhone } from '../../../src/server/customers/repo';
 import type { Db } from '../../../src/server/db/client';
-import { products } from '../../../src/server/db/schema';
+import { builderOptions, products } from '../../../src/server/db/schema';
+import { and } from 'drizzle-orm';
 import {
   createOrder,
   editOrder,
@@ -339,6 +340,92 @@ describe('servicio de pedidos', () => {
       expect(d).toMatchObject({ total: 2000, comment: 'sin pasas', payment: 'paid', customerPhone: `+51${phone}` });
       expect(d.customer).toMatchObject({ name: 'Otra clienta', dni: '12345678', address: 'Av. Lima 123' });
       await expect(editOrder(db, seller, r.id, makeInput({ lines: [] }))).rejects.toMatchObject({ code: 'INVALID' });
+    });
+  });
+
+  describe('fix R7: logística no recibe el DNI', () => {
+    it('getOrderFor: logística ve dni null; admin y ventas ven el guardado', async () => {
+      const r = await newOrder({ customer: { phone: nextPhone(), name: 'Con DNI', dni: '87654321' } });
+      expect((await getOrderFor(db, logi, r.number)).customer.dni).toBeNull();
+      expect((await getOrderFor(db, admin, r.number)).customer.dni).toBe('87654321');
+      expect((await getOrderFor(db, seller, r.number)).customer.dni).toBe('87654321');
+      const list = await listOrdersFor(db, logi, {});
+      expect(JSON.stringify(list)).not.toContain('87654321');
+    });
+  });
+
+  describe('fix R8: dni y nota omitidos se conservan', () => {
+    it('undefined conserva; vacío o null borra; un valor reemplaza', async () => {
+      const phone = nextPhone();
+      const r = await newOrder({ customer: { phone, name: 'Nora', dni: '11223344', note: 'tocar timbre' } });
+      // Crear otro pedido sin dni ni nota
+      await newOrder({ customer: { phone, name: 'Nora' } });
+      expect(await findCustomerByPhone(db, `+51${phone}`)).toMatchObject({ dni: '11223344', note: 'tocar timbre' });
+      // Editar sin dni ni nota
+      await editOrder(db, seller, r.id, makeInput({ customer: { phone, name: 'Nora' } }));
+      expect(await findCustomerByPhone(db, `+51${phone}`)).toMatchObject({ dni: '11223344', note: 'tocar timbre' });
+      // Un valor reemplaza
+      await newOrder({ customer: { phone, name: 'Nora', note: 'portón verde' } });
+      expect(await findCustomerByPhone(db, `+51${phone}`)).toMatchObject({ dni: '11223344', note: 'portón verde' });
+      // Vacío o null borra
+      await editOrder(db, seller, r.id, makeInput({ customer: { phone, name: 'Nora', dni: '', note: null } }));
+      expect(await findCustomerByPhone(db, `+51${phone}`)).toMatchObject({ dni: null, note: null });
+    });
+  });
+
+  describe('fix R9: editar no vuelve a poner precio a las líneas que no cambian', () => {
+    const roll: LineInput = { kind: 'custom_roll', productId: 'rol-armado', qty: 1, fillingId: 'manjar', coverId: 'nutella', toppingIds: ['fresas'] };
+
+    it('producto oculto después de la venta: editar la dirección funciona y los precios quedan', async () => {
+      const r = await newOrder({ lines: [{ kind: 'flavor', productId: 'tres-leches', qty: 2, unitPrice: 1500 }, roll] });
+      const before = await getOrderFor(db, admin, r.number);
+      await db.update(products).set({ visible: false }).where(eq(products.id, 'tres-leches'));
+      await db.update(builderOptions).set({ visible: false }).where(and(eq(builderOptions.kind, 'cover'), eq(builderOptions.id, 'nutella')));
+      try {
+        const d = await editOrder(db, seller, r.id, makeInput({
+          deliveryAddress: 'Otra dirección 5',
+          lines: [{ kind: 'flavor', productId: 'tres-leches', qty: 2 }, roll],
+        }));
+        expect(d.deliveryAddress).toBe('Otra dirección 5');
+        expect(d.items).toEqual(before.items);
+        expect(d.total).toBe(before.total);
+        // Agregar el producto oculto como línea nueva sigue fallando
+        await expect(editOrder(db, seller, r.id, makeInput({
+          lines: [{ kind: 'flavor', productId: 'tres-leches', qty: 2 }, roll, { kind: 'flavor', productId: 'tres-leches', qty: 1 }],
+        }))).rejects.toMatchObject({ code: 'INVALID', message: 'Producto desconocido' });
+        // Cambiar la opción oculta por otra combinación tampoco pasa con la opción oculta
+        await expect(editOrder(db, seller, r.id, makeInput({
+          lines: [{ ...roll, toppingIds: [] } as LineInput],
+        }))).rejects.toMatchObject({ code: 'INVALID', message: 'Opción desconocida' });
+      } finally {
+        await db.update(products).set({ visible: true }).where(eq(products.id, 'tres-leches'));
+        await db.update(builderOptions).set({ visible: true }).where(and(eq(builderOptions.kind, 'cover'), eq(builderOptions.id, 'nutella')));
+      }
+    });
+
+    it('precio de lista cambiado después de la venta: editar la fecha conserva el precio viejo', async () => {
+      const r = await newOrder({ lines: [{ kind: 'flavor', productId: 'chispas-fudge', qty: 3 }] });
+      const old = (await getOrderFor(db, admin, r.number)).items[0]!;
+      const [{ price }] = await db.select({ price: products.price }).from(products).where(eq(products.id, 'chispas-fudge'));
+      await db.update(products).set({ price: price + 500 }).where(eq(products.id, 'chispas-fudge'));
+      try {
+        const d = await editOrder(db, seller, r.id, makeInput({ deliveryDate: '2026-12-30', lines: [{ kind: 'flavor', productId: 'chispas-fudge', qty: 3 }] }));
+        expect(d.deliveryDate).toBe('2026-12-30');
+        expect(d.items[0]).toMatchObject({ listUnitPrice: old.listUnitPrice, unitPrice: old.unitPrice });
+        expect(d.total).toBe(3 * old.unitPrice);
+        // Si el cliente manda otro precio cobrado, ese manda; la lista sigue siendo la vieja
+        const e = await editOrder(db, seller, r.id, makeInput({ lines: [{ kind: 'flavor', productId: 'chispas-fudge', qty: 3, unitPrice: 1000 }] }));
+        expect(e.items[0]).toMatchObject({ listUnitPrice: old.listUnitPrice, unitPrice: 1000 });
+        expect(e.total).toBe(3000);
+        // Una línea nueva del mismo producto toma el precio de lista actual
+        const f = await editOrder(db, seller, r.id, makeInput({
+          lines: [{ kind: 'flavor', productId: 'chispas-fudge', qty: 3, unitPrice: 1000 }, { kind: 'flavor', productId: 'chispas-fudge', qty: 1 }],
+        }));
+        expect(f.items[1]).toMatchObject({ listUnitPrice: price + 500, unitPrice: price + 500 });
+        expect(f.total).toBe(3000 + price + 500);
+      } finally {
+        await db.update(products).set({ price }).where(eq(products.id, 'chispas-fudge'));
+      }
     });
   });
 

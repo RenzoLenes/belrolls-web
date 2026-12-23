@@ -76,6 +76,16 @@ describe('repositorios de clientes y pedidos', () => {
     expect(await findCustomerByPhone(db, '+51999999999')).toBeNull();
   });
 
+  it('upsertCustomer: dni y nota undefined conservan lo guardado; null los borra', async () => {
+    await upsertCustomer(db, { phone: '+51900000009', name: 'Eva', dni: '12345678', note: 'n', address: 'A 1', createdBy: ana.id }, { saveAddress: true });
+    const kept = await upsertCustomer(db, { phone: '+51900000009', name: 'Eva', address: 'A 1', createdBy: ana.id }, { saveAddress: false });
+    expect(kept).toMatchObject({ dni: '12345678', note: 'n' });
+    const cleared = await upsertCustomer(db, { phone: '+51900000009', name: 'Eva', dni: null, note: null, address: 'A 1', createdBy: ana.id }, { saveAddress: false });
+    expect(cleared).toMatchObject({ dni: null, note: null });
+    const fresh = await upsertCustomer(db, { phone: '+51900000010', name: 'Sin datos', address: 'B 2', createdBy: ana.id }, { saveAddress: false });
+    expect(fresh).toMatchObject({ dni: null, note: null });
+  });
+
   it('crea un pedido con sabor, rol armado y caja y lo lee completo', async () => {
     const c = await customer('+51900000002', 'Lucía');
     const { id, number } = await order(c, ana, { total: 11000 }, [flavor(2), custom, box]);

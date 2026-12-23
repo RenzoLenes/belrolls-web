@@ -116,6 +116,12 @@ function optionalText(v: string | null | undefined): string | null {
   return clean ? clean : null;
 }
 
+// Tres estados para dni y nota del cliente: undefined = conservar lo guardado,
+// '' o null = borrar, un valor = reemplazar.
+function keepOrText(v: string | null | undefined): string | null | undefined {
+  return v === undefined ? undefined : optionalText(v);
+}
+
 function isIsoDate(s: unknown): s is string {
   if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const d = new Date(`${s}T00:00:00Z`);
@@ -168,8 +174,41 @@ function priceLine(line: LineInput, cat: PanelCatalog): PricedItem {
   };
 }
 
+// Llave de una línea para reconocerla entre las del pedido guardado: producto,
+// opciones (toppings sin orden) y, en las cajas, sabores con su cantidad.
+function lineKey(kind: string, productId: string, options: string[], flavors: string[]): string {
+  return [kind, productId, options.join(','), [...flavors].sort().join(',')].join('|');
+}
+
+function inputKey(line: LineInput): string {
+  if (line.kind === 'custom_roll') {
+    const opts = [`filling:${line.fillingId}`, `cover:${line.coverId}`, ...[...line.toppingIds].sort().map((id) => `topping:${id}`)];
+    return lineKey(line.kind, line.productId, opts, []);
+  }
+  if (line.kind === 'box') {
+    return lineKey(line.kind, line.productId, [], line.flavors.map((f) => `${f.productId}:${f.qty}`));
+  }
+  return lineKey(line.kind, line.productId, [], []);
+}
+
+function storedKey(item: PricedItem): string {
+  const by = (k: string) => item.options.filter((o) => o.kind === k).map((o) => `${k}:${o.optionId}`);
+  const opts = [...by('filling'), ...by('cover'), ...by('topping').sort()];
+  return lineKey(item.kind, item.productId, opts, item.flavors.map((f) => `${f.productId}:${f.qty}`));
+}
+
+// Catálogo completo con todo marcado visible: valida las líneas que ya estaban en
+// el pedido aunque su producto u opción se haya ocultado después de la venta.
+function allVisible(cat: PanelCatalog): PanelCatalog {
+  return {
+    ...cat,
+    products: cat.products.map((p) => ({ ...p, visible: true })),
+    options: cat.options.map((o) => ({ ...o, visible: true })),
+  };
+}
+
 interface ParsedOrder {
-  customer: { phone: string; name: string; dni: string | null; note: string | null };
+  customer: { phone: string; name: string; dni?: string | null; note?: string | null };
   deliveryDate: string;
   deliveryAddress: string;
   comment: string | null;
@@ -178,16 +217,19 @@ interface ParsedOrder {
   total: number;
 }
 
-// Valida y normaliza los datos de un pedido nuevo o editado. Solo se pueden
-// vender productos y opciones visibles, también al editar.
-async function parseOrder(db: Db, input: EditOrderInput): Promise<ParsedOrder> {
+// Valida y normaliza los datos de un pedido nuevo o editado. Las líneas nuevas o
+// cambiadas solo pueden usar productos y opciones visibles y toman el precio de
+// lista actual. Al editar, una línea que coincide con un ítem guardado (`existing`)
+// conserva su precio de lista y su precio cobrado (salvo que llegue otro
+// `unitPrice`) y se valida contra el catálogo completo, ocultos incluidos.
+async function parseOrder(db: Db, input: EditOrderInput, existing: PricedItem[] = []): Promise<ParsedOrder> {
   const c = input.customer ?? ({} as CreateOrderInput['customer']);
   const phone = typeof c.phone === 'string' ? normalizePhone(c.phone) : null;
   if (!phone) invalid('El teléfono debe tener 9 dígitos');
   const name = typeof c.name === 'string' ? c.name.trim() : '';
   if (!name) invalid('El nombre del cliente no puede estar vacío');
-  const dni = optionalText(c.dni);
-  if (dni !== null && !isValidDni(dni)) invalid('El DNI tiene 8 dígitos');
+  const dni = keepOrText(c.dni);
+  if (typeof dni === 'string' && !isValidDni(dni)) invalid('El DNI tiene 8 dígitos');
 
   if (!isIsoDate(input.deliveryDate)) invalid('La fecha de entrega no es válida');
   const deliveryAddress = typeof input.deliveryAddress === 'string' ? input.deliveryAddress.trim() : '';
@@ -196,15 +238,26 @@ async function parseOrder(db: Db, input: EditOrderInput): Promise<ParsedOrder> {
 
   if (!Array.isArray(input.lines) || input.lines.length === 0) invalid('El pedido no tiene productos');
   const cat = await getPanelCatalog(db);
+  const full = existing.length ? allVisible(await getPanelCatalog(db, { includeHidden: true })) : cat;
+  // Cada ítem guardado se puede reconocer una sola vez.
+  const pool = existing.map((item) => ({ item, key: storedKey(item), used: false }));
   const items = input.lines.map((line) => {
     if (!hasLineShape(line)) invalid('Producto desconocido');
+    const key = inputKey(line);
+    const match = pool.find((p) => !p.used && p.key === key);
+    if (match) {
+      const error = validateLine(line, full);
+      if (error) invalid(error);
+      match.used = true;
+      return { ...match.item, qty: line.qty, unitPrice: line.unitPrice ?? match.item.unitPrice };
+    }
     const error = validateLine(line, cat);
     if (error) invalid(error);
     return priceLine(line, cat);
   });
 
   return {
-    customer: { phone, name, dni, note: optionalText(c.note) },
+    customer: { phone, name, dni, note: keepOrText(c.note) },
     deliveryDate: input.deliveryDate,
     deliveryAddress,
     comment: optionalText(input.comment),
@@ -288,7 +341,7 @@ export async function editOrder(
   return db.transaction(async (tx) => {
     const order = await loadForWrite(tx, orderId);
     if (!can(actor, 'order.edit', stateOf(order), now)) forbidden('editar un pedido entregado');
-    const parsed = await parseOrder(tx, input);
+    const parsed = await parseOrder(tx, input, order.items);
 
     const customer = await saveCustomer(tx, actor, parsed, input.saveAddress);
     await replaceItems(tx, orderId, parsed.items);
@@ -424,6 +477,8 @@ export async function getOrderFor(
   if (!order) throw new DomainError('NOT_FOUND', `El pedido #${number} no existe`);
   if (!can(actor, 'order.view', stateOf(order), now)) forbidden('ver este pedido');
   if (actor.role === 'logistics' && !visibleToLogistics(order, now)) forbidden('ver este pedido');
+  // Logística no necesita el DNI del cliente para entregar (las listas no lo traen).
+  if (actor.role === 'logistics') return { ...order, customer: { ...order.customer, dni: null } };
   return order;
 }
 

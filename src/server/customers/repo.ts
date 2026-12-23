@@ -7,8 +7,9 @@ export type Customer = typeof customers.$inferSelect;
 export interface CustomerInput {
   phone: string;
   name: string;
-  dni: string | null;
-  note: string | null;
+  // undefined = conservar lo guardado (Drizzle omite los undefined en set); null = borrar.
+  dni?: string | null;
+  note?: string | null;
   address: string;
   createdBy: string;
 }
