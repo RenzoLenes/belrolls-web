@@ -136,23 +136,16 @@ error hasta que esté todo. Cuando confirmes los datos reales:
    `site: 'https://belrolls.pe',`. Sin él, la imagen al compartir por WhatsApp o Facebook no se ve.
 3. Vuelve a correr `pnpm check:launch`: debe decir «Listo para publicar».
 
-## Cómo se publicaría en Cloudflare Pages
+## Cómo se publica
 
-Todavía no está publicada. Cuando se decida el dominio, los pasos serían:
+Todavía no está publicada. La web pública y el panel salen del mismo proyecto:
 
-1. Subir el proyecto a un repositorio privado de GitHub.
-2. En Cloudflare, entrar a **Workers & Pages → Create → Pages → Connect to Git** y elegir ese
-   repositorio.
-3. Configurar la compilación:
-   - Framework preset: **Astro**
-   - Build command: `pnpm build`
-   - Build output directory: `dist`
-   - Variable de entorno `NODE_VERSION` = `22` (o más nueva)
-4. Guardar. Cloudflare compila y da una dirección `*.pages.dev` para revisar.
-5. En **Custom domains**, conectar el dominio elegido.
+- **Web pública:** `pnpm build` la deja en `dist/client` (páginas e imágenes listas para servir).
+- **Panel (`/panel`):** corre en Node dentro de Docker, en el servidor de la dueña, junto con su
+  Postgres. El mismo contenedor sirve también la web pública.
 
-Desde ahí, cada cambio que guardes en GitHub (un precio, un sabor, una temporada) se publica
-solo en uno o dos minutos. Si una compilación falla, sigue en línea la versión anterior.
+El despliegue se hace en ese servidor con Docker Compose (`docker-compose.yml`, que levanta la app
+y la base). Antes de la primera vez, revisa el [Checklist de despliegue](#checklist-de-despliegue).
 
 ## Panel
 
@@ -197,6 +190,23 @@ pnpm panel:create-admin --email ana@belrolls.pe --name "Ana"
 Pide la contraseña dos veces sin mostrarla (mínimo 10 caracteres). Si el correo ya existe, no
 hace nada. Desde ahí, el admin crea a los demás en **Usuarios** del panel.
 
+### Checklist de despliegue
+
+- El proxy reverso delante de la app debe **sobrescribir siempre `X-Real-IP` con el IP real del
+  cliente** (nunca pasar el que manda el navegador): de ahí sale el límite de intentos de login.
+  Detrás de Cloudflare, ese valor se arma desde `CF-Connecting-IP`.
+- En `.env` del servidor (ver `.env.example`):
+  - `BETTER_AUTH_URL` con la dirección pública en `https://`.
+  - `BETTER_AUTH_SECRET`, generado con `openssl rand -base64 32`.
+  - `POSTGRES_PASSWORD`, la misma que va dentro de `DATABASE_URL`.
+- Primera vez: con los contenedores arriba (`docker compose up -d --build`; las tablas se crean
+  solas al arrancar), sembrar el catálogo y crear el primer admin dentro del contenedor:
+
+  ```sh
+  docker compose exec -it app node_modules/.bin/tsx scripts/panel-seed.ts
+  docker compose exec -it app node_modules/.bin/tsx scripts/panel-create-admin.ts --email ana@belrolls.pe --name "Ana"
+  ```
+
 ### Pruebas del panel
 
 `pnpm test:e2e` prepara sola la base `belrolls_test`: la borra, la migra, siembra el catálogo y crea
@@ -204,6 +214,8 @@ hace nada. Desde ahí, el admin crea a los demás en **Usuarios** del panel.
 en `tests/e2e/fixtures/panel-users.ts`). Después compila y levanta el build con `astro preview`.
 El script (`pnpm e2e:setup`) se niega a correr si el nombre de la base en `DATABASE_URL` no
 termina en `_test`, así que nunca toca la de desarrollo. Antes hay que tener `pnpm db:up` corriendo.
+Ojo: `pnpm test:e2e` necesita un `DATABASE_URL` de una base `*_test`; no lo corras en la misma
+terminal donde exportaste `DATABASE_URL` apuntando a `belrolls` (abre otra o haz `unset DATABASE_URL`).
 
 En GitHub Actions (`.github/workflows/ci.yml`) cada PR y cada push a `main` corren `pnpm check`,
 `pnpm test`, `pnpm test:e2e` y `docker build .`. El despliegue al servidor es aparte.
@@ -216,7 +228,7 @@ pnpm dev            # http://localhost:4321
 pnpm check          # tipos
 pnpm test           # pruebas unitarias (Vitest)
 pnpm test:e2e       # pruebas de punta a punta (Playwright, con el Chrome instalado)
-pnpm build          # sitio estático en dist/
+pnpm build          # web pública en dist/client y servidor del panel en dist/server
 pnpm check:launch   # control de salida
 ```
 
