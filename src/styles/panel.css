@@ -2045,3 +2045,317 @@
     opacity: 0.45;
   }
 }
+
+/* ---------- Pantallas del admin: reportes, productos y usuarios ---------- */
+.panel select {
+  font: inherit;
+  color: inherit;
+}
+/* Lista desplegable con la flecha dibujada con degradados (sin colores propios). */
+.panel .p-select {
+  appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--p-text-2) 50%),
+    linear-gradient(135deg, var(--p-text-2) 50%, transparent 50%);
+  background-position:
+    calc(100% - 20px) 50%,
+    calc(100% - 15px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.panel .p-select:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Interruptor (visible, activo). */
+.panel .p-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 4px 0 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--p-text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.panel .p-switch__track {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 26px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--p-text-2) 70%, var(--p-surface));
+  transition: background-color 0.15s ease;
+}
+.panel .p-switch__thumb {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--p-surface);
+  transition: transform 0.15s ease;
+}
+.panel .p-switch[aria-checked='true'] .p-switch__track {
+  background: var(--p-ok);
+}
+.panel .p-switch[aria-checked='true'] .p-switch__thumb {
+  transform: translateX(16px);
+}
+.panel .p-switch[aria-checked='false'] .p-switch__text {
+  color: var(--p-text-2);
+}
+.panel .p-switch:focus-visible {
+  outline: 3px solid var(--p-focus);
+  outline-offset: 2px;
+}
+.panel .p-switch:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Tarjeta con tabla. En el celular cada fila se vuelve una tarjeta. */
+.panel .p-rcard {
+  min-width: 0;
+  padding: 18px 20px;
+}
+.panel .p-rcard > .p-card-title {
+  margin-bottom: 6px;
+}
+.panel .p-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.panel .p-table th {
+  padding: 10px 8px;
+}
+.panel .p-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--p-border);
+  vertical-align: middle;
+}
+.panel .p-table tr:last-child td {
+  border-bottom: 0;
+}
+.panel .p-table th:first-child,
+.panel .p-table td:first-child {
+  padding-left: 0;
+}
+.panel .p-table th:last-child,
+.panel .p-table td:last-child {
+  padding-right: 0;
+}
+.panel .p-table th.p-num,
+.panel .p-table td.p-num {
+  text-align: right;
+  white-space: nowrap;
+}
+.panel .p-table__name {
+  font-weight: 600;
+}
+.panel .p-table__name small {
+  display: block;
+  margin-top: 2px;
+  color: var(--p-text-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+.panel .p-table__email {
+  white-space: nowrap;
+}
+.panel .p-table__acts {
+  text-align: right;
+  white-space: nowrap;
+}
+.panel .p-table tr.is-off td {
+  color: var(--p-text-2);
+}
+.panel .p-table--users .p-select {
+  min-width: 170px;
+}
+
+/* Reportes */
+.panel .p-rrange {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.panel .p-rrange__dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+.panel .p-rrange__dates .p-field {
+  width: 260px;
+}
+.panel .p-rstats,
+.panel .p-reports .p-skeleton--stat {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+.panel .p-rstats .p-stat strong {
+  white-space: nowrap;
+}
+.panel .p-rvoided {
+  margin: 12px 0 24px;
+  color: var(--p-text-2);
+  font-size: 14px;
+}
+.panel .p-rgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+/* Tablas de reporte de distinto alto: en columnas, sin huecos entre tarjetas. */
+.panel .p-rgrid--flow {
+  display: block;
+  columns: 2;
+  column-gap: 16px;
+}
+.panel .p-rgrid--flow > .p-rcard {
+  break-inside: avoid;
+  margin-bottom: 16px;
+}
+.panel .p-rloading {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.panel .p-rday {
+  display: inline-block;
+}
+.panel .p-rday::first-letter {
+  text-transform: uppercase;
+}
+.panel .p-head--section {
+  align-items: center;
+  margin: 40px 0 14px;
+}
+.panel .p-head--section .p-section-title {
+  margin: 0;
+}
+.panel .p-aform {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (max-width: 1180px) {
+  .panel .p-rstats,
+  .panel .p-reports .p-skeleton--stat {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1024px) {
+  .panel .p-rgrid--flow {
+    columns: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  /* Los números de reporte van en 2 columnas (design system §5). */
+  .panel .p-rstats,
+  .panel .p-reports .p-skeleton--stat {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .panel .p-rstats .p-stat strong {
+    font-size: 24px;
+  }
+  .panel .p-rgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel .p-rgrid--flow {
+    columns: 1;
+  }
+  .panel .p-rcard {
+    padding: 16px;
+  }
+  .panel .p-rrange__dates {
+    width: 100%;
+  }
+  .panel .p-rrange__dates .p-field {
+    flex: 1 1 140px;
+    width: auto;
+  }
+  .panel .p-table thead {
+    display: none;
+  }
+  .panel .p-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--p-border);
+  }
+  .panel .p-table tr:last-child {
+    border-bottom: 0;
+  }
+  .panel .p-table td,
+  .panel .p-table td:first-child,
+  .panel .p-table td:last-child {
+    padding: 0;
+    border: 0;
+  }
+  .panel .p-table td:first-child,
+  .panel .p-table .p-table__acts,
+  .panel .p-table .p-table__email {
+    grid-column: 1 / -1;
+  }
+  .panel .p-table td.p-num {
+    text-align: left;
+  }
+  .panel .p-table .p-table__email {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .panel .p-table .p-table__acts {
+    text-align: left;
+  }
+  .panel .p-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--p-text-2);
+    font-weight: 700;
+  }
+  .panel .p-table--users .p-select {
+    min-width: 0;
+  }
+  /* Productos y opciones: «Editar» va arriba a la derecha, junto al nombre. */
+  .panel .p-table--editable td:first-child {
+    grid-column: 1 / 2;
+    align-self: center;
+  }
+  .panel .p-table--editable .p-table__acts {
+    grid-column: 2 / 3;
+    grid-row: 1;
+    text-align: right;
+  }
+  .panel .p-admin .p-head > .p-btn,
+  .panel .p-reports .p-head > .p-btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel .p-switch__track,
+  .panel .p-switch__thumb {
+    transition: none;
+  }
+}

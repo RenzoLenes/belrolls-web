@@ -1,0 +1,16 @@
+---
+// Usuarios del panel (el middleware exige users.manage).
+export const prerender = false;
+
+import PanelLayout from '../../layouts/PanelLayout.astro';
+import { UsersScreen } from '../../components/panel/admin/UsersScreen';
+import { getDb } from '../../server/db/client';
+import { listUsers } from '../../server/users/service';
+
+const actor = Astro.locals.actor!;
+const users = await listUsers(getDb(), actor);
+---
+
+<PanelLayout title="Usuarios" actor={actor} current="/panel/usuarios">
+  <UsersScreen client:load actor={actor} initial={users} />
+</PanelLayout>

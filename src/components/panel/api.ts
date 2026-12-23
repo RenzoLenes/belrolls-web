@@ -1,8 +1,12 @@
 import { actions } from 'astro:actions';
 // Solo tipos del servidor: nada de él entra al bundle del navegador.
 import type { CreateOrderInput, EditOrderInput, FoundCustomer } from '../../server/orders/service';
+import { downloadExport } from './admin/export-download';
+import type { CatalogApi } from './stores/catalog-store';
 import type { OrderDetailApi } from './stores/order-detail-store';
 import type { OrdersApi } from './stores/orders-store';
+import type { ReportsApi } from './stores/reports-store';
+import type { UsersApi } from './stores/users-store';
 
 // Un `error` de la acción se vuelve excepción, que el store convierte en aviso.
 // setPayment y setDelivery ya devuelven el OrderSummary actualizado, así que no hace falta volver a pedir la lista.
@@ -36,4 +40,28 @@ export const posApi: PosApi = {
   create: async (input) => unwrap(await actions.orders.create(input)),
   edit: async (orderId, input) => unwrap(await actions.orders.edit({ orderId, input })),
   findByPhone: async (phone) => unwrap(await actions.customers.findByPhone({ phone })) ?? null,
+};
+
+// Acciones que no devuelven datos (ocultar, restablecer contraseña): solo importa el error.
+function check(r: { error?: { message: string } }): void {
+  if (r.error) throw new Error(r.error.message ?? 'Ocurrió un error, intenta de nuevo');
+}
+
+export const reportsApi: ReportsApi = {
+  get: async (range) => unwrap(await actions.reports.get(range)),
+  exportXlsx: (range) => downloadExport(range),
+};
+
+export const catalogApi: CatalogApi = {
+  saveProduct: async (input) => unwrap(await actions.catalog.saveProduct(input)),
+  setProductVisible: async (id, visible) => check(await actions.catalog.setProductVisible({ id, visible })),
+  saveOption: async (input) => unwrap(await actions.catalog.saveOption(input)),
+  setOptionVisible: async (kind, id, visible) => check(await actions.catalog.setOptionVisible({ kind, id, visible })),
+};
+
+export const usersApi: UsersApi = {
+  create: async (input) => unwrap(await actions.users.create(input)),
+  setRole: async (userId, role) => unwrap(await actions.users.setRole({ userId, role })),
+  setActive: async (userId, active) => unwrap(await actions.users.setActive({ userId, active })),
+  resetPassword: async (userId, password) => check(await actions.users.resetPassword({ userId, password })),
 };

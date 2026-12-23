@@ -1,0 +1,16 @@
+---
+// Productos y opciones del rol armado (el middleware exige catalog.manage). Incluye los ocultos.
+export const prerender = false;
+
+import PanelLayout from '../../layouts/PanelLayout.astro';
+import { ProductsScreen } from '../../components/panel/admin/ProductsScreen';
+import { getPanelCatalog } from '../../server/catalog/service';
+import { getDb } from '../../server/db/client';
+
+const actor = Astro.locals.actor!;
+const catalog = await getPanelCatalog(getDb(), { includeHidden: true });
+---
+
+<PanelLayout title="Productos" actor={actor} current="/panel/productos">
+  <ProductsScreen client:load initial={catalog} />
+</PanelLayout>
