@@ -20,7 +20,7 @@ export interface OrdersScreenProps {
   now?: Date;
 }
 
-type DayFilter = 'all' | 'today' | 'tomorrow';
+type DayFilter = 'from_today' | 'today' | 'tomorrow' | 'all';
 interface UiFilters {
   day: DayFilter;
   payment: PaymentStatus | 'all';
@@ -31,12 +31,23 @@ interface UiFilters {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SEARCH_WAIT_MS = 300;
-const EMPTY: UiFilters = { day: 'all', payment: 'all', delivery: 'all', seller: 'all', search: '' };
+
+// R17: admin y ventas abren en «Desde hoy». El repo ordena por fecha de entrega ascendente,
+// así que sin filtro la lista empezaría por los pedidos más viejos. Logística abre en «Todas»:
+// el servicio ya le fija su lista y un pendiente de ayer no debe quedar escondido.
+function defaultDay(actor: Actor): DayFilter {
+  return actor.role === 'logistics' ? 'all' : 'from_today';
+}
+
+function defaults(actor: Actor): UiFilters {
+  return { day: defaultDay(actor), payment: 'all', delivery: 'all', seller: 'all', search: '' };
+}
 
 const DAYS: { id: DayFilter; label: string }[] = [
-  { id: 'all', label: 'Todas' },
+  { id: 'from_today', label: 'Desde hoy' },
   { id: 'today', label: 'Hoy' },
   { id: 'tomorrow', label: 'Mañana' },
+  { id: 'all', label: 'Todas' },
 ];
 const PAYMENTS: { id: UiFilters['payment']; label: string }[] = [
   { id: 'all', label: 'Todos' },
@@ -53,7 +64,9 @@ const DELIVERIES: { id: UiFilters['delivery']; label: string }[] = [
 // Lo que se manda al servidor: solo los filtros elegidos, sin claves vacías.
 function toQuery(f: UiFilters, now: Date): OrderFilters {
   const q: OrderFilters = {};
-  if (f.day !== 'all') {
+  if (f.day === 'from_today') {
+    q.deliveryFrom = limaDay(now);
+  } else if (f.day !== 'all') {
     const day = limaDay(f.day === 'today' ? now : new Date(now.getTime() + DAY_MS));
     q.deliveryFrom = day;
     q.deliveryTo = day;
@@ -64,6 +77,11 @@ function toQuery(f: UiFilters, now: Date): OrderFilters {
   const text = f.search.trim();
   if (text) q.search = text;
   return q;
+}
+
+// Filtros con los que abre la lista; la página .astro arma con ellos la lista inicial.
+export function defaultOrderFilters(actor: Actor, now: Date = new Date()): OrderFilters {
+  return toQuery(defaults(actor), now);
 }
 
 // Vendedores que aparecen en la lista inicial (users.list es solo del admin).
@@ -110,7 +128,7 @@ export function OrdersScreen({ actor, initial, api = ordersApi, now: fixedNow }:
   const orders = useStore(store, (s) => s.orders);
   const status = useStore(store, (s) => s.status);
   const pending = useStore(store, (s) => s.pending);
-  const [filters, setFilters] = useState<UiFilters>(EMPTY);
+  const [filters, setFilters] = useState<UiFilters>(() => defaults(actor));
   // En el celular, pago, entrega y vendedor van plegados para que la lista se vea de entrada.
   const [more, setMore] = useState(false);
   const sellers = useMemo(() => sellersOf(initial), [initial]);
@@ -140,7 +158,7 @@ export function OrdersScreen({ actor, initial, api = ordersApi, now: fixedNow }:
     setFilters((f) => ({ ...f, search: value }));
   };
 
-  const filtered = JSON.stringify(filters) !== JSON.stringify(EMPTY);
+  const filtered = JSON.stringify(filters) !== JSON.stringify(defaults(actor));
   const extraOn = [filters.payment !== 'all', filters.delivery !== 'all', filters.seller !== 'all'].filter(Boolean).length;
   const count = orders.length;
   const item = (o: OrderSummary) => ({
@@ -216,7 +234,13 @@ export function OrdersScreen({ actor, initial, api = ordersApi, now: fixedNow }:
         <Skeleton variant="row" count={5} />
       ) : count === 0 ? (
         <div className="p-card p-orders__empty">
-          <p className="p-empty">{filtered ? 'No hay pedidos con estos filtros.' : 'Todavía no hay pedidos.'}</p>
+          <p className="p-empty">
+            {filtered
+              ? 'No hay pedidos con estos filtros.'
+              : filters.day === 'from_today'
+                ? 'No hay pedidos para entregar desde hoy.'
+                : 'Todavía no hay pedidos.'}
+          </p>
         </div>
       ) : (
         <>

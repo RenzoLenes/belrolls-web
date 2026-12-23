@@ -7,7 +7,7 @@ import type { Actor, DeliveryStatus, LineInput, OrderState, PanelCatalog, Paymen
 // Solo tipos: nada del servidor llega al navegador.
 import type { OrderDetail as Detail, OrderEventRow, PricedItem } from '../../../server/orders/repo';
 import type { CreateOrderInput } from '../../../server/orders/service';
-import { detailApi } from '../api';
+import { detailApi, posApi as defaultPosApi, type PosApi } from '../api';
 import { formatDay } from '../pos/format';
 import { METHODS } from '../pos/PaymentStep';
 import { PosScreen } from '../pos/PosScreen';
@@ -24,6 +24,8 @@ export interface OrderDetailProps {
   catalog?: PanelCatalog;
   images?: Record<string, string>;
   api?: OrderDetailApi;
+  /** Lo que usa el POS al guardar la edición (pruebas). */
+  posApi?: PosApi;
   /** Reloj para las reglas del mismo día (pruebas). */
   now?: Date;
 }
@@ -172,7 +174,15 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function OrderDetail({ actor, initial, catalog, images = {}, api = detailApi, now }: OrderDetailProps) {
+export function OrderDetail({
+  actor,
+  initial,
+  catalog,
+  images = {},
+  api = detailApi,
+  posApi = defaultPosApi,
+  now,
+}: OrderDetailProps) {
   const [store] = useState(() =>
     createOrderDetailStore(api, initial, (text) => toastStore.getState().push({ kind: 'error', text })),
   );
@@ -203,6 +213,7 @@ export function OrderDetail({ actor, initial, catalog, images = {}, api = detail
         <PosScreen
           catalog={catalog}
           images={images}
+          api={posApi}
           initial={detailToInitial(order)}
           onSaved={async () => {
             setMode('refreshing');

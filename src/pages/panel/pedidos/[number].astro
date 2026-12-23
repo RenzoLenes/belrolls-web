@@ -34,17 +34,10 @@ try {
 }
 if (problem) Astro.response.status = problem.status;
 
-// Catálogo y fotos solo si se puede editar: logística y los anulados no los necesitan.
-const editable =
-  order !== null &&
-  order.voidedAt === null &&
-  can(actor, 'order.edit', {
-    payment: order.payment,
-    delivery: order.delivery,
-    deliveredAt: order.deliveredAt,
-    voidedAt: order.voidedAt,
-    createdBy: order.createdBy,
-  });
+// R18: catálogo y fotos para todo pedido no anulado si el rol puede editar alguna vez
+// (admin y ventas). Así, tras «Regresar entrega», «Editar» aparece sin recargar.
+// Quién edita y cuándo lo sigue decidiendo can(order.edit) en la isla y en el servidor.
+const editable = order !== null && order.voidedAt === null && can(actor, 'order.edit');
 const catalog = editable ? await getPanelCatalog(db) : undefined;
 const images = catalog ? await catalogImages(catalog) : undefined;
 const title = order ? `Pedido #${order.number}` : (problem?.title ?? 'Pedido');

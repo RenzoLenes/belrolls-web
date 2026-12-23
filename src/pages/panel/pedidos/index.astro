@@ -1,15 +1,16 @@
 ---
 // Lista de pedidos. La primera lista llega del servidor ya filtrada por rol
-// (logística: no anulados que faltan entregar o entregados hoy).
+// (logística: no anulados que faltan entregar o entregados hoy) y por fecha («Desde hoy»).
 export const prerender = false;
 
 import PanelLayout from '../../../layouts/PanelLayout.astro';
-import { OrdersScreen } from '../../../components/panel/orders/OrdersScreen';
+import { defaultOrderFilters, OrdersScreen } from '../../../components/panel/orders/OrdersScreen';
 import { getDb } from '../../../server/db/client';
 import { listOrdersFor } from '../../../server/orders/service';
 
 const actor = Astro.locals.actor!;
-const initial = await listOrdersFor(getDb(), actor, {});
+// Los mismos filtros con los que abre la pantalla (R17: «Desde hoy» para admin y ventas).
+const initial = await listOrdersFor(getDb(), actor, defaultOrderFilters(actor));
 ---
 
 <PanelLayout title="Pedidos" actor={actor} current="/panel/pedidos">

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Actor } from '../../../src/domain/types';
+import type { Actor, PanelCatalog } from '../../../src/domain/types';
 import type { OrderDetail as Detail, OrderSummary } from '../../../src/server/orders/repo';
 
 // Las pantallas hablan con el servidor por api.ts (Astro Actions); aquí se reemplaza por props.
@@ -9,7 +9,7 @@ vi.mock('../../../src/components/panel/api', () => ({ ordersApi: {}, posApi: {},
 
 import { OrderDetail, detailToInitial, describeEvent } from '../../../src/components/panel/orders/OrderDetail';
 import { OrderRow } from '../../../src/components/panel/orders/OrderRow';
-import { OrdersScreen } from '../../../src/components/panel/orders/OrdersScreen';
+import { defaultOrderFilters, OrdersScreen } from '../../../src/components/panel/orders/OrdersScreen';
 import { SalesHome } from '../../../src/components/panel/orders/SalesHome';
 import { VoidDialog } from '../../../src/components/panel/orders/VoidDialog';
 import type { OrderDetailApi } from '../../../src/components/panel/stores/order-detail-store';
@@ -77,6 +77,13 @@ function detail(over: Partial<Detail> = {}): Detail {
     ...over,
   };
 }
+
+// Catálogo mínimo: con él OrderDetail puede ofrecer «Editar» (sin catálogo nunca lo ofrece).
+const catalog: PanelCatalog = {
+  products: [{ id: 'clasico', name: 'Clásico', kind: 'flavor', price: 1600, boxSize: null, image: null, visible: true, sort: 0 }],
+  options: [],
+  maxToppings: 1,
+};
 
 const never = <T,>() => new Promise<T>(() => {});
 
@@ -158,12 +165,36 @@ describe('OrdersScreen', () => {
   it('la búsqueda espera 300 ms antes de pedir la lista', async () => {
     vi.useFakeTimers();
     const api = ordersApi();
-    render(<OrdersScreen actor={sales} initial={[summary()]} api={api} />);
+    render(<OrdersScreen actor={sales} initial={[summary()]} api={api} now={NOW} />);
     fireEvent.change(screen.getByLabelText('Buscar'), { target: { value: 'mar' } });
     await act(async () => vi.advanceTimersByTime(299));
     expect(api.list).not.toHaveBeenCalled();
     await act(async () => vi.advanceTimersByTime(1));
-    expect(api.list).toHaveBeenCalledWith({ search: 'mar' });
+    expect(api.list).toHaveBeenCalledWith({ deliveryFrom: '2026-12-23', search: 'mar' });
+  });
+
+  it('R17: ventas abre en «Desde hoy» (deliveryFrom = hoy en Lima); logística en «Todas»', async () => {
+    expect(defaultOrderFilters(sales, NOW)).toEqual({ deliveryFrom: '2026-12-23' });
+    expect(defaultOrderFilters(admin, NOW)).toEqual({ deliveryFrom: '2026-12-23' });
+    expect(defaultOrderFilters(logistics, NOW)).toEqual({});
+
+    const api = ordersApi();
+    const { unmount } = render(<OrdersScreen actor={sales} initial={[summary()]} api={api} now={NOW} />);
+    const days = within(screen.getByRole('group', { name: 'Entrega para' }));
+    expect(days.getByRole('button', { name: 'Desde hoy' })).toHaveAttribute('aria-pressed', 'true');
+    expect(days.getByRole('button', { name: 'Todas' })).toHaveAttribute('aria-pressed', 'false');
+    // Otro filtro conserva «Desde hoy»; «Todas» quita la fecha.
+    fireEvent.click(within(screen.getByRole('group', { name: 'Pago' })).getByRole('button', { name: 'Pendiente' }));
+    expect(api.list).toHaveBeenLastCalledWith({ deliveryFrom: '2026-12-23', payment: 'pending' });
+    fireEvent.click(days.getByRole('button', { name: 'Todas' }));
+    expect(api.list).toHaveBeenLastCalledWith({ payment: 'pending' });
+    await flush();
+    unmount();
+
+    render(<OrdersScreen actor={logistics} initial={[summary()]} api={ordersApi()} now={NOW} />);
+    expect(
+      within(screen.getByRole('group', { name: 'Entrega para' })).getByRole('button', { name: 'Todas' }),
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('el filtro de vendedor sale para ventas y no para logística', () => {
@@ -202,7 +233,7 @@ describe('OrderRow', () => {
 describe('OrderDetail', () => {
   it('anulado → sin botones de pago/entrega/editar; etiqueta «Anulado» y el motivo visible', () => {
     const d = detail({ voidedAt: NOW, voidReason: 'Cliente canceló por viaje', voidedBy: 'u-sales' });
-    render(<OrderDetail actor={sales} initial={d} api={detailApi()} now={NOW} />);
+    render(<OrderDetail actor={sales} initial={d} catalog={catalog} api={detailApi()} now={NOW} />);
     for (const name of ['Marcar pagado', 'Salió a entregar', 'Entregado', 'Editar', 'Anular', 'Regresar entrega']) {
       expect(screen.queryByRole('button', { name })).toBeNull();
     }
@@ -255,10 +286,50 @@ describe('OrderDetail', () => {
   });
 
   it('logística no ve «Editar» ni «Anular» y sí «Llamar»', () => {
-    render(<OrderDetail actor={logistics} initial={detail()} api={detailApi()} now={NOW} />);
+    render(<OrderDetail actor={logistics} initial={detail()} catalog={catalog} api={detailApi()} now={NOW} />);
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Anular' })).toBeNull();
     expect(screen.getByRole('link', { name: /Llamar/ })).toHaveAttribute('href', 'tel:+51933632662');
+  });
+
+  it('«Editar»: ventas no lo ve en un entregado; el admin sí; ventas sí en uno sin entregar', () => {
+    const delivered = detail({ delivery: 'delivered', deliveredAt: new Date('2026-12-23T15:00:00Z') });
+    const a = render(<OrderDetail actor={sales} initial={delivered} catalog={catalog} api={detailApi()} now={NOW} />);
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+    a.unmount();
+    const b = render(<OrderDetail actor={admin} initial={delivered} catalog={catalog} api={detailApi()} now={NOW} />);
+    expect(screen.getByRole('button', { name: 'Editar' })).toBeTruthy();
+    b.unmount();
+    render(<OrderDetail actor={sales} initial={detail()} catalog={catalog} api={detailApi()} now={NOW} />);
+    expect(screen.getByRole('button', { name: 'Editar' })).toBeTruthy();
+  });
+
+  it('«Editar» abre el POS en modo edición; al guardar relee el pedido y vuelve al detalle', async () => {
+    const saved = detail({ total: 4800, itemsSummary: '3× Clásico' });
+    saved.items = [{ ...saved.items[0], qty: 3 }];
+    const api = detailApi({ get: vi.fn(async () => saved) });
+    const pos = { create: vi.fn(), edit: vi.fn(async () => ({ number: 12 })), findByPhone: vi.fn() };
+    render(<OrderDetail actor={sales} initial={detail()} catalog={catalog} api={api} posApi={pos} now={NOW} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    expect(screen.getByRole('heading', { name: 'Editar pedido' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Pedido #12' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sumar uno de Clásico' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Continuar/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Continuar/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await flush();
+    await flush();
+
+    expect(pos.edit).toHaveBeenCalledWith(
+      detail().id,
+      expect.objectContaining({ lines: [{ kind: 'flavor', productId: 'clasico', qty: 3, unitPrice: 1600 }] }),
+    );
+    expect(api.get).toHaveBeenCalledWith(12);
+    expect(screen.getByRole('heading', { name: 'Pedido #12' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Editar pedido' })).toBeNull();
+    expect(screen.getByText('S/ 48.00', { selector: '.p-items__total strong' })).toBeTruthy();
   });
 
   it('«Anular» abre la ventana y manda el motivo; el pedido queda «Anulado» al instante', async () => {
