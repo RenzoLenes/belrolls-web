@@ -1,0 +1,25 @@
+---
+// Inicio de ventas. El middleware manda al admin a reportes y a logística a pedidos,
+// así que aquí solo llega ventas.
+export const prerender = false;
+
+import PanelLayout from '../../layouts/PanelLayout.astro';
+import { SalesHome } from '../../components/panel/orders/SalesHome';
+import { limaDay } from '../../domain/time';
+import { getDb } from '../../server/db/client';
+import { listOrdersFor, salesToday } from '../../server/orders/service';
+
+const actor = Astro.locals.actor!;
+const db = getDb();
+const today = limaDay(new Date());
+const [stats, todays] = await Promise.all([
+  salesToday(db, actor),
+  listOrdersFor(db, actor, { deliveryFrom: today, deliveryTo: today }),
+]);
+// Entregas de hoy que faltan: sin anulados ni entregados.
+const deliveries = todays.filter((o) => o.voidedAt === null && o.delivery !== 'delivered');
+---
+
+<PanelLayout title="Inicio" actor={actor} current="/panel">
+  <SalesHome client:load actor={actor} stats={stats} deliveries={deliveries} />
+</PanelLayout>

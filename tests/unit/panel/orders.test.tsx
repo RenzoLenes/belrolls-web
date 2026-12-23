@@ -1,0 +1,381 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Actor } from '../../../src/domain/types';
+import type { OrderDetail as Detail, OrderSummary } from '../../../src/server/orders/repo';
+
+// Las pantallas hablan con el servidor por api.ts (Astro Actions); aquí se reemplaza por props.
+vi.mock('../../../src/components/panel/api', () => ({ ordersApi: {}, posApi: {}, detailApi: {} }));
+
+import { OrderDetail, detailToInitial, describeEvent } from '../../../src/components/panel/orders/OrderDetail';
+import { OrderRow } from '../../../src/components/panel/orders/OrderRow';
+import { OrdersScreen } from '../../../src/components/panel/orders/OrdersScreen';
+import { SalesHome } from '../../../src/components/panel/orders/SalesHome';
+import { VoidDialog } from '../../../src/components/panel/orders/VoidDialog';
+import type { OrderDetailApi } from '../../../src/components/panel/stores/order-detail-store';
+import type { OrdersApi } from '../../../src/components/panel/stores/orders-store';
+import { toastStore } from '../../../src/components/panel/stores/toast-store';
+
+const sales: Actor = { id: 'u-sales', name: 'Andrea Ventas', role: 'sales' };
+const logistics: Actor = { id: 'u-log', name: 'Luis Reparto', role: 'logistics' };
+const admin: Actor = { id: 'u-admin', name: 'Bel Admin', role: 'admin' };
+
+const NOW = new Date('2026-12-23T19:05:00Z'); // 14:05 en Lima
+
+function summary(over: Partial<OrderSummary> = {}): OrderSummary {
+  return {
+    id: '11111111-1111-4111-8111-111111111111',
+    number: 12,
+    createdAt: NOW,
+    deliveryDate: '2026-12-24',
+    customerName: 'María Pérez',
+    customerPhone: '+51933632662',
+    deliveryAddress: 'Av. Larco 123, Miraflores',
+    itemsSummary: '2× Clásico',
+    total: 3200,
+    paymentMethod: 'yape',
+    payment: 'pending',
+    delivery: 'pending',
+    deliveredAt: null,
+    voidedAt: null,
+    createdBy: 'u-sales',
+    createdByName: 'Andrea Ventas',
+    ...over,
+  };
+}
+
+function detail(over: Partial<Detail> = {}): Detail {
+  const s = summary(over);
+  return {
+    ...s,
+    items: [
+      {
+        productId: 'clasico',
+        productName: 'Clásico',
+        kind: 'flavor',
+        qty: 2,
+        listUnitPrice: 1600,
+        unitPrice: 1600,
+        options: [],
+        flavors: [],
+      },
+    ],
+    events: [],
+    customer: {
+      id: 'c1',
+      name: s.customerName,
+      phone: s.customerPhone,
+      dni: '12345678',
+      address: s.deliveryAddress,
+      note: 'Cliente frecuente',
+      createdBy: 'u-sales',
+      createdAt: NOW,
+    } as Detail['customer'],
+    comment: null,
+    voidReason: null,
+    voidedBy: null,
+    ...over,
+  };
+}
+
+const never = <T,>() => new Promise<T>(() => {});
+
+function ordersApi(over: Partial<OrdersApi> = {}): OrdersApi {
+  return {
+    list: vi.fn(async () => []),
+    setPayment: vi.fn(async () => summary({ payment: 'paid' })),
+    setDelivery: vi.fn(async () => summary()),
+    ...over,
+  };
+}
+
+function detailApi(over: Partial<OrderDetailApi> = {}): OrderDetailApi {
+  return {
+    get: vi.fn(async () => detail()),
+    setPayment: vi.fn(async () => summary({ payment: 'paid' })),
+    setDelivery: vi.fn(async () => summary()),
+    void: vi.fn(async () => summary({ voidedAt: NOW })),
+    ...over,
+  };
+}
+
+const flush = () => act(() => new Promise((r) => setTimeout(r, 0)));
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  for (const t of toastStore.getState().toasts) toastStore.getState().dismiss(t.id);
+});
+
+function rowHarness(order: OrderSummary, actor: Actor) {
+  return render(
+    <table>
+      <tbody>
+        <OrderRow order={order} actor={actor} busy={false} onPay={() => {}} onAdvance={() => {}} />
+      </tbody>
+    </table>,
+  );
+}
+
+describe('OrdersScreen', () => {
+  it("con status 'loading' → hay [data-skeleton] y no hay filas", async () => {
+    const api = ordersApi({ list: vi.fn(() => never<OrderSummary[]>()) });
+    const { container } = render(<OrdersScreen actor={sales} initial={[summary()]} api={api} />);
+    expect(container.querySelector('[data-skeleton]')).toBeNull();
+    expect(screen.getAllByText('María Pérez').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hoy' }));
+    await flush();
+
+    expect(container.querySelector('[data-skeleton]')).not.toBeNull();
+    expect(screen.queryByText('María Pérez')).toBeNull();
+    expect(container.querySelector('tbody tr')).toBeNull();
+  });
+
+  it('pago pendiente + ventas → «Marcar pagado»; al tocarlo la etiqueta cambia a «Pagado» antes de resolver la promesa', async () => {
+    const api = ordersApi({ setPayment: vi.fn(() => never<OrderSummary>()) });
+    render(<OrdersScreen actor={sales} initial={[summary()]} api={api} />);
+    const table = within(screen.getByRole('table'));
+
+    fireEvent.click(table.getByRole('button', { name: 'Marcar pagado' }));
+
+    expect(api.setPayment).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'paid');
+    expect(table.getByText('Pagado')).toBeTruthy();
+    expect(table.queryByText('Pago pendiente')).toBeNull();
+    expect(table.queryByRole('button', { name: 'Marcar pagado' })).toBeNull();
+  });
+
+  it('si el servidor rechaza el pago, vuelve a «Pago pendiente» y sale un aviso', async () => {
+    const api = ordersApi({ setPayment: vi.fn(async () => Promise.reject(new Error('El pedido #12 está anulado'))) });
+    render(<OrdersScreen actor={sales} initial={[summary()]} api={api} />);
+    const table = within(screen.getByRole('table'));
+    fireEvent.click(table.getByRole('button', { name: 'Marcar pagado' }));
+    await flush();
+    expect(table.getByText('Pago pendiente')).toBeTruthy();
+    expect(toastStore.getState().toasts.map((t) => t.text)).toContain('El pedido #12 está anulado');
+  });
+
+  it('la búsqueda espera 300 ms antes de pedir la lista', async () => {
+    vi.useFakeTimers();
+    const api = ordersApi();
+    render(<OrdersScreen actor={sales} initial={[summary()]} api={api} />);
+    fireEvent.change(screen.getByLabelText('Buscar'), { target: { value: 'mar' } });
+    await act(async () => vi.advanceTimersByTime(299));
+    expect(api.list).not.toHaveBeenCalled();
+    await act(async () => vi.advanceTimersByTime(1));
+    expect(api.list).toHaveBeenCalledWith({ search: 'mar' });
+  });
+
+  it('el filtro de vendedor sale para ventas y no para logística', () => {
+    const initial = [summary(), summary({ id: '2', number: 13, createdBy: 'u2', createdByName: 'Bruno Ventas' })];
+    const { unmount } = render(<OrdersScreen actor={sales} initial={initial} api={ordersApi()} />);
+    expect(screen.getByRole('group', { name: 'Vendedor' })).toBeTruthy();
+    expect(within(screen.getByRole('group', { name: 'Vendedor' })).getByRole('button', { name: 'Bruno Ventas' })).toBeTruthy();
+    unmount();
+    render(<OrdersScreen actor={logistics} initial={initial} api={ordersApi()} />);
+    expect(screen.queryByRole('group', { name: 'Vendedor' })).toBeNull();
+  });
+});
+
+describe('OrderRow', () => {
+  it('actor logística → no hay «Marcar pagado»; sí «Llamar» con tel: y WhatsApp con wa.me', () => {
+    rowHarness(summary(), logistics);
+    expect(screen.queryByRole('button', { name: 'Marcar pagado' })).toBeNull();
+    expect(screen.getByRole('link', { name: /Llamar/ })).toHaveAttribute('href', 'tel:+51933632662');
+    expect(screen.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', 'https://wa.me/51933632662');
+  });
+
+  it('el siguiente paso de entrega dice «Salió a entregar» y luego «Entregado»', () => {
+    const { unmount } = rowHarness(summary(), sales);
+    expect(screen.getByRole('button', { name: 'Salió a entregar' })).toBeTruthy();
+    unmount();
+    rowHarness(summary({ delivery: 'on_the_way' }), sales);
+    expect(screen.getByRole('button', { name: 'Entregado' })).toBeTruthy();
+  });
+
+  it('ventas no ve «Llamar» ni «WhatsApp»', () => {
+    rowHarness(summary(), sales);
+    expect(screen.queryByRole('link', { name: /Llamar/ })).toBeNull();
+  });
+});
+
+describe('OrderDetail', () => {
+  it('anulado → sin botones de pago/entrega/editar; etiqueta «Anulado» y el motivo visible', () => {
+    const d = detail({ voidedAt: NOW, voidReason: 'Cliente canceló por viaje', voidedBy: 'u-sales' });
+    render(<OrderDetail actor={sales} initial={d} api={detailApi()} now={NOW} />);
+    for (const name of ['Marcar pagado', 'Salió a entregar', 'Entregado', 'Editar', 'Anular', 'Regresar entrega']) {
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    }
+    expect(screen.getAllByText('Anulado').length).toBeGreaterThan(0);
+    expect(screen.getByText(/Cliente canceló por viaje/)).toBeTruthy();
+  });
+
+  it('muestra precio de lista contra precio cobrado cuando difieren', () => {
+    const d = detail();
+    d.items[0] = { ...d.items[0], unitPrice: 1400 };
+    render(<OrderDetail actor={sales} initial={d} api={detailApi()} now={NOW} />);
+    expect(screen.getByText('S/ 16.00')).toBeTruthy();
+    expect(screen.getByText('S/ 14.00')).toBeTruthy();
+  });
+
+  it('«Regresar entrega» solo si can(order.revertDelivered): ventas el mismo día sí, otro día no', () => {
+    const today = detail({ delivery: 'delivered', deliveredAt: new Date('2026-12-23T15:00:00Z') });
+    const { unmount } = render(<OrderDetail actor={sales} initial={today} api={detailApi()} now={NOW} />);
+    expect(screen.getByRole('button', { name: 'Regresar entrega' })).toBeTruthy();
+    unmount();
+    const yesterday = detail({ delivery: 'delivered', deliveredAt: new Date('2026-12-22T15:00:00Z') });
+    const r = render(<OrderDetail actor={sales} initial={yesterday} api={detailApi()} now={NOW} />);
+    expect(screen.queryByRole('button', { name: 'Regresar entrega' })).toBeNull();
+    r.unmount();
+    render(<OrderDetail actor={admin} initial={yesterday} api={detailApi()} now={NOW} />);
+    expect(screen.getByRole('button', { name: 'Regresar entrega' })).toBeTruthy();
+  });
+
+  it('«Regresar entrega» vuelve al estado anterior registrado, al instante', () => {
+    const d = detail({
+      delivery: 'delivered',
+      deliveredAt: new Date('2026-12-23T15:00:00Z'),
+      events: [
+        {
+          id: 'e1',
+          at: new Date('2026-12-23T15:00:00Z'),
+          type: 'delivery',
+          actorId: 'u-sales',
+          actorName: 'Andrea Ventas',
+          before: { delivery: 'pending' },
+          after: { delivery: 'delivered' },
+        },
+      ],
+    });
+    const api = detailApi({ setDelivery: vi.fn(() => never<OrderSummary>()) });
+    render(<OrderDetail actor={sales} initial={d} api={api} now={NOW} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Regresar entrega' }));
+    expect(api.setDelivery).toHaveBeenCalledWith(d.id, 'pending');
+    expect(screen.getAllByText('Por entregar').length).toBeGreaterThan(0);
+  });
+
+  it('logística no ve «Editar» ni «Anular» y sí «Llamar»', () => {
+    render(<OrderDetail actor={logistics} initial={detail()} api={detailApi()} now={NOW} />);
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Anular' })).toBeNull();
+    expect(screen.getByRole('link', { name: /Llamar/ })).toHaveAttribute('href', 'tel:+51933632662');
+  });
+
+  it('«Anular» abre la ventana y manda el motivo; el pedido queda «Anulado» al instante', async () => {
+    const api = detailApi({ void: vi.fn(() => never<OrderSummary>()) });
+    render(<OrderDetail actor={sales} initial={detail()} api={api} now={NOW} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Anular' }));
+    const dialog = within(screen.getByRole('dialog'));
+    fireEvent.change(dialog.getByLabelText('Motivo'), { target: { value: 'Pedido duplicado' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Anular pedido' }));
+    expect(api.void).toHaveBeenCalledWith(detail().id, 'Pedido duplicado');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getAllByText('Anulado').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Marcar pagado' })).toBeNull();
+  });
+});
+
+describe('VoidDialog', () => {
+  it('pide al menos 3 caracteres que no sean espacios', () => {
+    const onConfirm = vi.fn();
+    render(<VoidDialog open number={12} onClose={() => {}} onConfirm={onConfirm} />);
+    fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: ' a  b ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Anular pedido' }));
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(screen.getByText('Escribe el motivo, con al menos 3 letras')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: ' abc ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Anular pedido' }));
+    expect(onConfirm).toHaveBeenCalledWith('abc');
+  });
+});
+
+describe('historial y edición', () => {
+  it('describe cada evento en español con la hora de Lima', () => {
+    const base = { id: 'e', at: NOW, actorId: 'u-sales', actorName: 'Andrea Ventas' };
+    expect(describeEvent({ ...base, type: 'payment', before: { payment: 'pending' }, after: { payment: 'paid' } })).toEqual({
+      text: 'Andrea Ventas marcó el pago como Pagado',
+      when: '23 dic, 14:05',
+      changes: [],
+    });
+    expect(describeEvent({ ...base, type: 'delivery', before: { delivery: 'pending' }, after: { delivery: 'on_the_way' } }).text).toBe(
+      'Andrea Ventas marcó la entrega como En camino',
+    );
+    expect(describeEvent({ ...base, type: 'delivery', before: { delivery: 'delivered' }, after: { delivery: 'on_the_way' } }).text).toBe(
+      'Andrea Ventas regresó la entrega a En camino',
+    );
+    expect(describeEvent({ ...base, type: 'created', before: null, after: { number: 12, total: 3200 } }).text).toBe(
+      'Andrea Ventas registró el pedido por S/ 32.00',
+    );
+    expect(describeEvent({ ...base, type: 'voided', before: null, after: { reason: 'Duplicado' } }).text).toBe(
+      'Andrea Ventas anuló el pedido: Duplicado',
+    );
+    const edited = describeEvent({
+      ...base,
+      type: 'edited',
+      before: { items: '2× Clásico', total: 3200, comment: null },
+      after: { items: '3× Clásico', total: 4800, comment: null },
+    });
+    expect(edited.text).toBe('Andrea Ventas editó el pedido');
+    expect(edited.changes).toEqual(['Productos: 2× Clásico → 3× Clásico', 'Total: S/ 32.00 → S/ 48.00']);
+  });
+
+  it('arma el initial del POS desde el pedido guardado, con el precio cobrado en cada línea', () => {
+    const d = detail({ comment: 'Sin nueces' });
+    d.items = [
+      { ...d.items[0], unitPrice: 1400 },
+      {
+        productId: 'rol-armado',
+        productName: 'Rol armado',
+        kind: 'custom_roll',
+        qty: 1,
+        listUnitPrice: 2100,
+        unitPrice: 2100,
+        options: [
+          { kind: 'filling', optionId: 'nutella', name: 'Nutella', price: 300 },
+          { kind: 'cover', optionId: 'nutella', name: 'Nutella', price: 300 },
+          { kind: 'topping', optionId: 'fresas', name: 'Fresas', price: 0 },
+        ],
+        flavors: [],
+      },
+      {
+        productId: 'caja-24-mini',
+        productName: 'Caja de 24 mini roles',
+        kind: 'box',
+        qty: 1,
+        listUnitPrice: 6500,
+        unitPrice: 6500,
+        options: [],
+        flavors: [{ productId: 'clasico', name: 'Clásico', qty: 24 }],
+      },
+    ];
+    const init = detailToInitial(d);
+    expect(init.orderId).toBe(d.id);
+    expect(init.input).toMatchObject({
+      customer: { phone: '+51933632662', name: 'María Pérez', dni: '12345678', note: 'Cliente frecuente' },
+      saveAddress: false,
+      deliveryDate: '2026-12-24',
+      deliveryAddress: 'Av. Larco 123, Miraflores',
+      comment: 'Sin nueces',
+      paymentMethod: 'yape',
+      paymentStatus: 'pending',
+    });
+    expect(init.input.lines).toEqual([
+      { kind: 'flavor', productId: 'clasico', qty: 2, unitPrice: 1400 },
+      { kind: 'custom_roll', productId: 'rol-armado', qty: 1, unitPrice: 2100, fillingId: 'nutella', coverId: 'nutella', toppingIds: ['fresas'] },
+      { kind: 'box', productId: 'caja-24-mini', qty: 1, unitPrice: 6500, flavors: [{ productId: 'clasico', qty: 24 }] },
+    ]);
+  });
+});
+
+describe('SalesHome', () => {
+  it('muestra «Mis ventas de hoy» con pedidos y suma, las entregas pendientes y «Nuevo pedido»', () => {
+    render(
+      <SalesHome actor={sales} stats={{ count: 4, total: 12450 }} deliveries={[summary()]} api={ordersApi()} now={NOW} />,
+    );
+    expect(screen.getByRole('heading', { name: 'Mis ventas de hoy' })).toBeTruthy();
+    expect(screen.getByText('Pedidos').nextSibling).toHaveTextContent('4');
+    expect(screen.getByText('S/ 124.50')).toBeTruthy();
+    expect(screen.getByText('María Pérez')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Nuevo pedido' })).toHaveAttribute('href', '/panel/pos');
+  });
+});

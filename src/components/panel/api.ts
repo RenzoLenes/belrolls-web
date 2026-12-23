@@ -1,6 +1,7 @@
 import { actions } from 'astro:actions';
 // Solo tipos del servidor: nada de él entra al bundle del navegador.
 import type { CreateOrderInput, EditOrderInput, FoundCustomer } from '../../server/orders/service';
+import type { OrderDetailApi } from './stores/order-detail-store';
 import type { OrdersApi } from './stores/orders-store';
 
 // Un `error` de la acción se vuelve excepción, que el store convierte en aviso.
@@ -14,6 +15,14 @@ export const ordersApi: OrdersApi = {
   list: async (f) => unwrap(await actions.orders.list(f)),
   setPayment: async (id, status) => unwrap(await actions.orders.setPayment({ orderId: id, status })),
   setDelivery: async (id, status) => unwrap(await actions.orders.setDelivery({ orderId: id, status })),
+};
+
+// El detalle de un pedido: lo mismo que la lista, más leerlo de nuevo y anularlo.
+export const detailApi: OrderDetailApi = {
+  get: async (number) => unwrap(await actions.orders.get({ number })),
+  setPayment: ordersApi.setPayment,
+  setDelivery: ordersApi.setDelivery,
+  void: async (id, reason) => unwrap(await actions.orders.void({ orderId: id, reason })),
 };
 
 // Lo que el POS necesita del servidor. Se inyecta en PosScreen para poder probarlo sin Astro.

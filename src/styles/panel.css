@@ -1543,6 +1543,470 @@
   }
 }
 
+/* ---------- Pedidos, detalle e inicio de ventas ---------- */
+.panel .p-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.panel a.p-btn {
+  text-decoration: none;
+}
+.panel .p-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.panel .p-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.panel .p-due {
+  display: block;
+  color: var(--p-warn);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Filtros */
+.panel .p-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 24px;
+  margin-bottom: 18px;
+}
+.panel .p-search {
+  position: relative;
+  flex: 0 1 300px;
+  min-width: 220px;
+}
+.panel .p-search .p-input {
+  padding-left: 40px;
+}
+.panel .p-search__icon {
+  position: absolute;
+  left: 14px;
+  top: 41px;
+  color: var(--p-text-2);
+  pointer-events: none;
+}
+.panel .p-filter__label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.panel .p-filters .p-chips {
+  gap: 6px;
+}
+/* «Más filtros» solo existe en el celular. */
+.panel .p-filters__more {
+  display: none;
+}
+.panel .p-orders__count {
+  color: var(--p-text-2);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.panel .p-orders__empty {
+  padding: 24px;
+}
+
+/* Tabla de pedidos (laptop) */
+.panel .p-orders__table {
+  overflow: hidden;
+}
+.panel .p-orders__table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.panel .p-orders__table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--p-border);
+  vertical-align: middle;
+}
+.panel .p-orders__table tr:last-child td {
+  border-bottom: 0;
+}
+.panel .p-orders__table td small,
+.panel .p-ocard small {
+  display: block;
+  color: var(--p-text-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+.panel .p-orders__table td:nth-child(2) {
+  max-width: 380px;
+}
+.panel .p-orders__table .p-acts {
+  flex-wrap: nowrap;
+}
+.panel .p-order__n,
+.panel .p-order__n a {
+  font-weight: 700;
+  color: var(--p-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.panel .p-order__n a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+.panel .p-order__n a:hover {
+  text-decoration: underline;
+}
+.panel .p-order__n a:focus-visible,
+.panel .p-ocard__link:focus-visible {
+  outline: 3px solid var(--p-focus);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.panel .p-order__name {
+  display: block;
+  font-weight: 700;
+}
+.panel .p-order__day {
+  white-space: nowrap;
+}
+.panel .p-order__total {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.panel tr.is-voided td,
+.panel .p-ocard.is-voided {
+  color: var(--p-text-2);
+}
+.panel tr.is-voided .p-order__name,
+.panel .p-ocard.is-voided .p-order__name {
+  text-decoration: line-through;
+}
+
+/* Tarjetas de pedido (celular; en el inicio de ventas, siempre) */
+.panel .p-ocards {
+  display: none;
+}
+.panel .p-ocards--always {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+}
+.panel .p-ocard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+}
+.panel .p-ocard__link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: inherit;
+  text-decoration: none;
+}
+.panel .p-ocard__top {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+.panel .p-ocard__day {
+  color: var(--p-text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.panel .p-ocard__total {
+  margin-left: auto;
+  font-weight: 700;
+}
+.panel .p-ocard .p-acts {
+  justify-content: flex-start;
+}
+
+/* Inicio de ventas */
+.panel .p-home__day::first-letter {
+  text-transform: uppercase;
+}
+.panel .p-home__new {
+  min-width: 300px;
+  min-height: 60px;
+  font-size: 18px;
+}
+.panel .p-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 240px));
+  gap: 14px;
+}
+.panel .p-section-title__n {
+  color: var(--p-text);
+}
+.panel .p-home__all {
+  margin-top: 18px;
+}
+
+/* Detalle del pedido */
+.panel .p-detail .p-head .p-badges {
+  align-self: center;
+}
+.panel .p-detail__acts {
+  justify-content: flex-start;
+  margin-bottom: 20px;
+}
+.panel .p-void-note {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border-radius: var(--p-radius-sm);
+  background: var(--p-muted-bg);
+  color: var(--p-muted-text);
+}
+.panel .p-detail__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'items side' 'history side';
+  gap: 18px;
+  align-items: start;
+}
+.panel .p-detail__items {
+  grid-area: items;
+}
+.panel .p-detail__side {
+  grid-area: side;
+}
+.panel .p-history {
+  grid-area: history;
+}
+.panel .p-detail__side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.panel .p-detail__card {
+  padding: 20px;
+}
+.panel .p-detail__card > .p-card-title {
+  margin-bottom: 12px;
+}
+.panel .p-items {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.panel .p-items th {
+  padding: 10px 8px;
+}
+.panel .p-items th:first-child,
+.panel .p-items td:first-child {
+  padding-left: 0;
+}
+.panel .p-items th:not(:first-child),
+.panel .p-items td.p-num {
+  text-align: right;
+}
+.panel .p-items th:last-child,
+.panel .p-items td:last-child {
+  padding-right: 0;
+}
+.panel .p-items td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--p-border);
+  vertical-align: top;
+}
+.panel .p-items td small {
+  display: block;
+  color: var(--p-text-2);
+  font-size: 13px;
+}
+.panel .p-items s {
+  color: var(--p-text-2);
+}
+.panel .p-items__changed {
+  color: var(--p-primary);
+  font-weight: 700;
+}
+.panel .p-items__sub {
+  font-weight: 600;
+}
+.panel .p-items__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: 14px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.panel .p-items__note {
+  margin-top: 4px;
+  color: var(--p-text-2);
+  font-size: 13px;
+  text-align: right;
+}
+.panel .p-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+.panel .p-facts dt {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--p-text-2);
+  font-weight: 700;
+}
+.panel .p-facts dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.panel .p-history__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.panel .p-history__list > li {
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--p-border);
+}
+.panel .p-history__list > li:last-child {
+  border-bottom: 0;
+}
+.panel .p-history__when {
+  color: var(--p-text-2);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.panel .p-history__changes {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--p-text-2);
+  font-size: 13px;
+}
+.panel .p-problem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 520px;
+  padding: 28px;
+}
+
+@media (max-width: 760px) {
+  .panel .p-filters {
+    gap: 12px;
+  }
+  .panel .p-search {
+    flex: 1 1 100%;
+  }
+  .panel .p-filter {
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* Los chips de cada filtro en una sola fila que se desliza. */
+  .panel .p-filters .p-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 3px;
+    margin: -3px;
+  }
+  .panel .p-filters .p-chip {
+    flex: none;
+  }
+  .panel .p-filters__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1.5px solid var(--p-border);
+    border-radius: 999px;
+    background: var(--p-surface);
+    color: var(--p-primary);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .panel .p-filters__more:focus-visible {
+    outline: 3px solid var(--p-focus);
+    outline-offset: 2px;
+  }
+  .panel .p-filters:not([data-more]) .p-filter--extra {
+    display: none;
+  }
+  /* Las tablas se vuelven tarjetas (design system §5). */
+  .panel .p-orders__table {
+    display: none;
+  }
+  .panel .p-ocards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .panel .p-ocards--always {
+    display: flex;
+  }
+  .panel .p-ocard .p-acts > * {
+    flex: 1 1 auto;
+  }
+  .panel .p-home__new {
+    width: 100%;
+    min-width: 0;
+  }
+  .panel .p-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .panel .p-detail__grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: 'items' 'side' 'history';
+  }
+  .panel .p-detail__acts > * {
+    flex: 1 1 auto;
+  }
+  .panel .p-detail__card {
+    padding: 16px;
+  }
+  .panel .p-items thead {
+    display: none;
+  }
+  .panel .p-items tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--p-border);
+  }
+  .panel .p-items td {
+    padding: 0;
+    border: 0;
+  }
+  .panel .p-items td:first-child {
+    grid-column: 1 / -1;
+  }
+  .panel .p-items td.p-num {
+    text-align: left;
+  }
+  .panel .p-items td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--p-text-2);
+    font-weight: 700;
+  }
+}
+
 /* ---------- Movimiento reducido ---------- */
 @media (prefers-reduced-motion: reduce) {
   .panel .p-sk {
