@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 interface DialogProps {
@@ -23,7 +24,11 @@ export function Dialog({ open, title, subtitle, onClose, footer, children }: Dia
     if (!open) return;
     const before = document.activeElement as HTMLElement | null;
     const node = ref.current;
-    if (node) (node.querySelector<HTMLElement>(FOCUSABLE) ?? node).focus();
+    // El foco entra al primer control del contenido; la X solo si no hay otro.
+    if (node) {
+      const items = Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE));
+      (items.find((el) => !el.classList.contains('p-dialog__close')) ?? items[0] ?? node).focus();
+    }
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -59,7 +64,12 @@ export function Dialog({ open, title, subtitle, onClose, footer, children }: Dia
   return (
     <div className="p-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} className="p-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
-        <h3 id={titleId}>{title}</h3>
+        <div className="p-dialog__head">
+          <h3 id={titleId}>{title}</h3>
+          <button type="button" className="p-dialog__close" aria-label="Cerrar" onClick={onClose}>
+            <X size={20} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
         {subtitle && <p className="p-dialog__sub">{subtitle}</p>}
         <div className="p-dialog__body">{children}</div>
         {footer && <div className="p-dialog__foot">{footer}</div>}

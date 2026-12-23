@@ -134,6 +134,18 @@ describe('Dialog', () => {
     expect(fn).toHaveBeenCalledOnce();
   });
 
+  it('la X «Cerrar» llama a onClose y el foco inicial sigue en el contenido', () => {
+    const fn = vi.fn();
+    render(
+      <Dialog open title="Caja" onClose={fn}>
+        <button>Dentro</button>
+      </Dialog>,
+    );
+    expect(document.activeElement).toHaveTextContent('Dentro');
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(fn).toHaveBeenCalledOnce();
+  });
+
   it('Tab no sale de la ventana', () => {
     render(<Dialog open title="T" onClose={() => {}}><button>Uno</button></Dialog>);
     const d = screen.getByRole('dialog');

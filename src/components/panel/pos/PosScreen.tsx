@@ -40,11 +40,33 @@ function applyDefaults(store: Store) {
   store.getState().setSaveAddress(true);
 }
 
-function copy(text: string) {
-  navigator.clipboard?.writeText(text).then(
-    () => toastStore.getState().push({ kind: 'ok', text: 'Resumen copiado' }),
-    () => toastStore.getState().push({ kind: 'error', text: 'No se pudo copiar el resumen' }),
-  );
+// Sin Clipboard API (http sin TLS, navegadores viejos): textarea oculto y execCommand.
+function legacyCopy(text: string): boolean {
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  try {
+    area.select();
+    return typeof document.execCommand === 'function' && document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    area.remove();
+  }
+}
+
+export function copySummary(text: string) {
+  const ok = () => toastStore.getState().push({ kind: 'ok', text: 'Resumen copiado' });
+  const fail = () => toastStore.getState().push({ kind: 'error', text: 'No se pudo copiar el resumen' });
+  const fallback = () => (legacyCopy(text) ? ok() : fail());
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(ok, fallback);
+  } else {
+    fallback();
+  }
 }
 
 export function PosScreen({ catalog, images, initial, api = posApi, onSaved }: PosScreenProps) {
@@ -83,11 +105,11 @@ export function PosScreen({ catalog, images, initial, api = posApi, onSaved }: P
   };
 
   // Borra lo que se completó solo con el cliente anterior, si nadie lo cambió.
+  // DNI y nota sin tocar ya están en undefined (R8: solo se muestran); lo escrito se queda.
   const forgetCustomer = (c: FoundCustomer) => {
     const st = store.getState();
     if (st.customer.name === c.name) st.setCustomer({ name: '' });
     if (st.deliveryAddress === c.address) st.setDeliveryAddress('');
-    st.setCustomer({ dni: undefined, note: undefined });
   };
 
   const onPhoneBlur = async () => {
@@ -107,7 +129,9 @@ export function PosScreen({ catalog, images, initial, api = posApi, onSaved }: P
       setLookup({ phone, customer });
       if (customer) {
         const st = store.getState();
-        st.setCustomer({ name: customer.name, dni: undefined, note: undefined });
+        // DNI y nota: lo que el usuario escribió se respeta; lo no tocado sigue en undefined
+        // y el campo muestra lo guardado del cliente (R8).
+        st.setCustomer({ name: customer.name });
         st.setDeliveryAddress(customer.address);
         setErrors((e) => ({ ...e, name: undefined, address: undefined }));
       }
@@ -175,7 +199,7 @@ export function PosScreen({ catalog, images, initial, api = posApi, onSaved }: P
       toastStore.getState().push({
         kind: 'ok',
         text: `Pedido #${number} ${st.orderId ? 'actualizado' : 'registrado'}`,
-        action: { label: 'Copiar resumen', run: () => copy(text) },
+        action: { label: 'Copiar resumen', run: () => copySummary(text) },
       });
       if (st.orderId) {
         store.getState().setSubmitting(false);

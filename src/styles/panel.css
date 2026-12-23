@@ -581,6 +581,34 @@
   font-weight: 700;
   line-height: 24px;
 }
+/* Encabezado de la ventana: título y la X para cerrar (44 × 44 px de toque). */
+.panel .p-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.panel .p-dialog__close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -10px -12px -10px 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--p-text-2);
+  cursor: pointer;
+}
+.panel .p-dialog__close:hover {
+  background: var(--p-surface-2);
+  color: var(--p-text);
+}
+.panel .p-dialog__close:focus-visible {
+  outline: 3px solid var(--p-focus);
+  outline-offset: 2px;
+}
 .panel .p-dialog__sub {
   color: var(--p-text-2);
   font-size: 14px;

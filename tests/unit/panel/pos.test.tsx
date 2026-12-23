@@ -17,7 +17,7 @@ vi.mock('../../../src/lib/auth-client', () => ({ authClient: { signIn: { email: 
 
 import { BoxDialog } from '../../../src/components/panel/pos/BoxDialog';
 import { CustomRollDialog } from '../../../src/components/panel/pos/CustomRollDialog';
-import { PosScreen } from '../../../src/components/panel/pos/PosScreen';
+import { copySummary, PosScreen } from '../../../src/components/panel/pos/PosScreen';
 import { LoginForm } from '../../../src/components/panel/LoginForm';
 import { toastStore } from '../../../src/components/panel/stores/toast-store';
 
@@ -180,7 +180,7 @@ describe('PosScreen', () => {
     expect(toast).toMatchObject({ kind: 'ok', text: 'Pedido #154 registrado', action: { label: 'Copiar resumen' } });
 
     const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.assign(navigator, { clipboard: { writeText } });
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true, writable: true });
     toast.action!.run();
     const text = writeText.mock.calls[0][0] as string;
     expect(text).toContain('1 × Clásico');
@@ -207,6 +207,58 @@ describe('PosScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Registrar pedido' }));
     await flush();
     expect((api.create.mock.calls[0][0] as CreateOrderInput).customer.dni).toBe('');
+  });
+
+  it('corregir el teléfono no borra el DNI ni la nota que se escribieron', async () => {
+    api.findByPhone.mockImplementation(async (phone: string) =>
+      phone.replace(/\D/g, '') === '933632662'
+        ? { name: 'Camila', phone: '+51933632662', dni: '45123789', address: 'Av. Lima 1', note: 'Guardada', orderCount: 2 }
+        : null,
+    );
+    render(<PosScreen catalog={cat} images={{}} />);
+    fireEvent.click(tile('Clásico'));
+    fireEvent.click(screen.getByRole('button', { name: /^Continuar/ }));
+    const phone = screen.getByLabelText('Teléfono');
+    const dni = screen.getByLabelText('DNI (opcional)');
+    const note = screen.getByLabelText('Nota del cliente (opcional)');
+
+    fireEvent.change(phone, { target: { value: '911222333' } });
+    fireEvent.blur(phone);
+    await flush();
+    fireEvent.change(dni, { target: { value: '12345678' } });
+    fireEvent.change(note, { target: { value: 'Sin pasas' } });
+
+    // El teléfono correcto es de un cliente conocido: lo escrito se respeta.
+    fireEvent.change(phone, { target: { value: '933632662' } });
+    fireEvent.blur(phone);
+    await flush();
+    expect(screen.getByText('✓ Camila · 2 pedidos antes')).toBeTruthy();
+    expect(screen.getByLabelText('Nombre')).toHaveValue('Camila');
+    expect(dni).toHaveValue('12345678');
+    expect(note).toHaveValue('Sin pasas');
+
+    // Otro cambio: se borra el nombre completado solo; DNI y nota escritos se quedan.
+    fireEvent.change(phone, { target: { value: '944555666' } });
+    expect(screen.getByLabelText('Nombre')).toHaveValue('');
+    expect(dni).toHaveValue('12345678');
+    expect(note).toHaveValue('Sin pasas');
+  });
+
+  it('sin tocar DNI ni nota, cambiar de cliente deja de mostrarlos y no los manda (R8)', async () => {
+    api.findByPhone.mockResolvedValue({
+      name: 'Camila', phone: '+51933632662', dni: '45123789', address: 'Av. Lima 1', note: 'Guardada', orderCount: 2,
+    });
+    render(<PosScreen catalog={cat} images={{}} />);
+    fireEvent.click(tile('Clásico'));
+    fireEvent.click(screen.getByRole('button', { name: /^Continuar/ }));
+    const phone = screen.getByLabelText('Teléfono');
+    fireEvent.change(phone, { target: { value: '933632662' } });
+    fireEvent.blur(phone);
+    await flush();
+    expect(screen.getByLabelText('DNI (opcional)')).toHaveValue('45123789');
+    fireEvent.change(phone, { target: { value: '944555666' } });
+    expect(screen.getByLabelText('DNI (opcional)')).toHaveValue('');
+    expect(screen.getByLabelText('Nota del cliente (opcional)')).toHaveValue('');
   });
 
   it('sin nombre ni dirección no avanza y explica qué falta', () => {
@@ -266,6 +318,46 @@ describe('PosScreen', () => {
     expect(sent).not.toHaveProperty('paymentStatus');
     expect(sent.lines[0]).toMatchObject({ unitPrice: 1500 });
     expect(toastStore.getState().toasts[0]).toMatchObject({ kind: 'ok', text: 'Pedido #77 actualizado' });
+  });
+});
+
+describe('Copiar resumen', () => {
+  const realExec = document.execCommand;
+  afterEach(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true, writable: true });
+    document.execCommand = realExec;
+  });
+  const lastToast = () => toastStore.getState().toasts.at(-1);
+
+  it('sin Clipboard API copia con un textarea oculto y execCommand', () => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true, writable: true });
+    let copied = '';
+    document.execCommand = vi.fn(() => {
+      copied = document.querySelector('textarea')?.value ?? '';
+      return true;
+    });
+    copySummary('Pedido #9 · Belrolls');
+    expect(document.execCommand).toHaveBeenCalledWith('copy');
+    expect(copied).toBe('Pedido #9 · Belrolls');
+    expect(document.querySelector('textarea')).toBeNull();
+    expect(lastToast()).toMatchObject({ kind: 'ok', text: 'Resumen copiado' });
+  });
+
+  it('si execCommand también falla, avisa el error', () => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true, writable: true });
+    document.execCommand = vi.fn(() => false);
+    copySummary('x');
+    expect(lastToast()).toMatchObject({ kind: 'error', text: 'No se pudo copiar el resumen' });
+  });
+
+  it('si la Clipboard API rechaza, prueba execCommand', async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'));
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true, writable: true });
+    document.execCommand = vi.fn(() => true);
+    copySummary('x');
+    await flush();
+    expect(document.execCommand).toHaveBeenCalledWith('copy');
+    expect(lastToast()).toMatchObject({ kind: 'ok', text: 'Resumen copiado' });
   });
 });
 
