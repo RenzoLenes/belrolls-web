@@ -38,8 +38,8 @@ const ADMIN_OPTIONS = { defaultRole: 'sales', adminRoles: ['admin'] };
 // (src/server/users/service.ts), que cuida el último admin y los roles. Los hooks del plugin
 // (el usuario baneado no inicia sesión) siguen funcionando porque no dependen de estas rutas.
 export const ADMIN_PLUGIN_PATHS: string[] = Object.values(admin(ADMIN_OPTIONS).endpoints)
-  .map((e) => e.path)
-  .filter((p): p is string => typeof p === 'string' && p.startsWith('/admin/'));
+  .map((e): string => e.path)
+  .filter((p) => p.startsWith('/admin/'));
 
 // Better Auth del panel: sin registro abierto, contraseñas de 10+ caracteres,
 // sesión de 7 días que se renueva una vez al día con uso y límite de intentos de login.

@@ -349,7 +349,7 @@ describe('OrderDetail', () => {
   describe('«Editar» y el DNI/nota del cliente (R8)', () => {
     const ana = {
       id: 'c-ana', name: 'Ana Torres', phone: '+51944555666', dni: '87654321', address: 'Jr. Ica 45', note: 'Nota de Ana',
-      createdBy: 'u-sales', createdAt: NOW, orderCount: 3,
+      createdBy: 'u-sales', createdAt: NOW, updatedAt: NOW, orderCount: 3,
     };
     function openEdit(findByPhone = vi.fn(async () => null as typeof ana | null)) {
       const pos = { create: vi.fn(), edit: vi.fn(async () => ({ number: 12 })), findByPhone };
