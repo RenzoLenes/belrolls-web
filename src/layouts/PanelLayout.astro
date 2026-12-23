@@ -1,0 +1,109 @@
+---
+import '../styles/panel.css';
+import { BarChart3, ClipboardList, Home, LogOut, Package, PlusCircle, Users } from 'lucide-react';
+import logo from '../assets/logo-crema.png';
+import { can } from '../domain/permissions';
+import type { Actor, Role } from '../domain/types';
+import { ToastViewport } from '../components/panel/ui';
+
+interface Props {
+  title: string;
+  actor: Actor;
+  /** Ruta de la página actual, por ejemplo `/panel/pedidos`. */
+  current: string;
+}
+const { title, actor, current } = Astro.props;
+
+// Cada opción aparece solo si el rol puede usarla.
+const items = [
+  { href: '/panel', label: 'Inicio', icon: Home, ok: can(actor, 'order.create') },
+  { href: '/panel/pos', label: 'Nuevo pedido', icon: PlusCircle, ok: can(actor, 'order.create') },
+  { href: '/panel/pedidos', label: 'Pedidos', icon: ClipboardList, ok: can(actor, 'order.view') },
+  { href: '/panel/reportes', label: 'Reportes', icon: BarChart3, ok: can(actor, 'reports.view') },
+  { href: '/panel/productos', label: 'Productos', icon: Package, ok: can(actor, 'catalog.manage') },
+  { href: '/panel/usuarios', label: 'Usuarios', icon: Users, ok: can(actor, 'users.manage') },
+].filter((i) => i.ok);
+
+const roleLabel: Record<Role, string> = { admin: 'Administración', sales: 'Ventas', logistics: 'Logística' };
+const initials =
+  actor.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('') || '?';
+const logoVar = `--p-logo:url(${logo.src})`;
+---
+
+<!doctype html>
+<html lang="es-PE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#5E0013" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title} · Belrolls</title>
+  </head>
+  <body class="panel" style={logoVar}>
+    <div class="p-app">
+      <header class="p-topbar">
+        <span class="p-logo" role="img" aria-label="Belrolls"></span>
+        <button type="button" class="p-avatar" id="p-menu-toggle" aria-label="Abrir el menú" aria-expanded="false" aria-controls="p-side">
+          {initials}
+        </button>
+      </header>
+
+      <aside class="p-side" id="p-side">
+        <span class="p-logo" role="img" aria-label="Belrolls"></span>
+        <nav class="p-nav" aria-label="Panel">
+          {
+            items.map((i) => (
+              <a href={i.href} aria-current={i.href === current ? 'page' : undefined}>
+                <i.icon size={20} strokeWidth={2} aria-hidden="true" />
+                {i.label}
+              </a>
+            ))
+          }
+        </nav>
+        <div class="p-me">
+          <span class="p-avatar" aria-hidden="true">{initials}</span>
+          <div>
+            {actor.name}
+            <small>{roleLabel[actor.role]}</small>
+          </div>
+        </div>
+        <button type="button" class="p-signout" id="p-signout">
+          <LogOut size={20} strokeWidth={2} aria-hidden="true" />
+          Cerrar sesión
+        </button>
+      </aside>
+
+      <main class="p-main">
+        <slot />
+      </main>
+    </div>
+    <ToastViewport client:load />
+
+    <script>
+      // Menú del celular: las iniciales lo abren y lo cierran.
+      const toggle = document.getElementById('p-menu-toggle');
+      toggle?.addEventListener('click', () => {
+        const open = document.body.toggleAttribute('data-menu-open');
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'Cerrar el menú' : 'Abrir el menú');
+      });
+
+      // Cerrar sesión: avisa al servidor y vuelve al login.
+      const signOut = document.getElementById('p-signout') as HTMLButtonElement | null;
+      signOut?.addEventListener('click', async () => {
+        signOut.disabled = true;
+        try {
+          await fetch('/api/auth/sign-out', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+        } finally {
+          location.href = '/panel/login';
+        }
+      });
+    </script>
+  </body>
+</html>
