@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, lt, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { DeliveryStatus, OptionKind, PaymentMethod, PaymentStatus, ProductKind } from '../../domain/types';
 import type { Customer } from '../customers/repo';
 import type { Db } from '../db/client';
@@ -76,6 +76,8 @@ export interface OrderQuery {
 }
 
 export interface NewOrderRow {
+  // El servicio lo fija con su `now` para que «hoy» en Lima sea el mismo reloj que el de los eventos.
+  createdAt?: Date;
   deliveredAt?: Date | null;
   deliveryDate: string;
   customerId: string;
@@ -155,6 +157,35 @@ export async function replaceItems(tx: Tx, orderId: string, items: PricedItem[])
     await tx.delete(orderItems).where(eq(orderItems.orderId, orderId));
   }
   await writeItems(tx, orderId, items);
+}
+
+// Bloquea la fila del pedido hasta que termine la transacción: dos toques a la vez
+// se atienden uno tras otro y el segundo ve el estado que dejó el primero.
+export async function lockOrder(tx: Tx, id: string): Promise<boolean> {
+  const rows = await tx.select({ id: orders.id }).from(orders).where(eq(orders.id, id)).for('update');
+  return rows.length > 0;
+}
+
+// Pedidos no anulados que registró `createdBy` en [start, end).
+export async function salesBetween(
+  db: Db,
+  f: { createdBy: string; start: Date; end: Date },
+): Promise<{ count: number; total: number }> {
+  const [row] = await db
+    .select({
+      count: sql<number>`count(*)::int`,
+      total: sql<number>`coalesce(sum(${orders.total}), 0)::int`,
+    })
+    .from(orders)
+    .where(
+      and(
+        eq(orders.createdBy, f.createdBy),
+        isNull(orders.voidedAt),
+        gte(orders.createdAt, f.start),
+        lt(orders.createdAt, f.end),
+      ),
+    );
+  return { count: row?.count ?? 0, total: row?.total ?? 0 };
 }
 
 export async function updateOrder(tx: Tx, id: string, patch: OrderPatch): Promise<void> {
