@@ -31,11 +31,22 @@ export function readAuthEnv(env: Env): { secret: string; baseURL: string | undef
   return { secret, baseURL, ipHeader: ipHeaderFrom(env) };
 }
 
+const ADMIN_OPTIONS = { defaultRole: 'sales', adminRoles: ['admin'] };
+
+// R21: rutas HTTP del plugin admin (/admin/list-users, /admin/set-role, …), sacadas del propio
+// plugin para no olvidar ninguna. Se apagan: el panel maneja usuarios con su servicio
+// (src/server/users/service.ts), que cuida el último admin y los roles. Los hooks del plugin
+// (el usuario baneado no inicia sesión) siguen funcionando porque no dependen de estas rutas.
+export const ADMIN_PLUGIN_PATHS: string[] = Object.values(admin(ADMIN_OPTIONS).endpoints)
+  .map((e) => e.path)
+  .filter((p): p is string => typeof p === 'string' && p.startsWith('/admin/'));
+
 // Better Auth del panel: sin registro abierto, contraseñas de 10+ caracteres,
 // sesión de 7 días que se renueva una vez al día con uso y límite de intentos de login.
 export function createAuth(db: Db, opts: AuthOptions = {}) {
   const ipHeader = opts.ipHeader?.toLowerCase() ?? ipHeaderFrom(process.env);
   return betterAuth({
+    disabledPaths: ADMIN_PLUGIN_PATHS,
     database: drizzleAdapter(db, { provider: 'pg' }),
     secret: opts.secret ?? process.env.BETTER_AUTH_SECRET,
     baseURL: opts.baseURL ?? process.env.BETTER_AUTH_URL,
@@ -43,7 +54,7 @@ export function createAuth(db: Db, opts: AuthOptions = {}) {
     session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
     rateLimit: { enabled: true, customRules: { '/sign-in/email': { window: 60, max: 10 } } },
     advanced: { ipAddress: { ipAddressHeaders: [ipHeader] } },
-    plugins: [admin({ defaultRole: 'sales', adminRoles: ['admin'] })],
+    plugins: [admin(ADMIN_OPTIONS)],
   });
 }
 
