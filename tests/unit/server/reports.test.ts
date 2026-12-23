@@ -6,7 +6,8 @@ import { seedCatalog } from '../../../src/server/catalog/seed';
 import type { Db } from '../../../src/server/db/client';
 import { createOrder, setDelivery, voidOrder, type CreateOrderInput } from '../../../src/server/orders/service';
 import { buildWorkbook } from '../../../src/server/reports/export';
-import { getReport } from '../../../src/server/reports/service';
+import { getReport, validateRange } from '../../../src/server/reports/service';
+import { reportRangeSchema } from '../../../src/actions/schemas';
 import { createTestDb, insertUser } from '../../helpers/test-db';
 
 let phoneSeq = 900200000;
@@ -73,6 +74,17 @@ describe('reportes y exportación', () => {
     expect(r.bySeller.map((s) => s.name).sort()).toEqual(['Admin', 'Ana']);
   });
 
+  it('rechaza un rango de más de 2 años, con mensaje en español', async () => {
+    const tooLong = 'El rango no puede pasar de 2 años';
+    await expect(getReport(db, admin, { from: '2024-01-01', to: '2026-01-02' })).rejects.toMatchObject({ code: 'INVALID', message: tooLong });
+    expect(validateRange({ from: '2024-01-01', to: '2026-01-01' })).toBeUndefined();
+    expect(() => validateRange({ from: '2024-02-29', to: '2026-03-01' })).toThrow(tooLong);
+    const schema = reportRangeSchema.safeParse({ from: '2024-01-01', to: '2026-01-02' });
+    expect(schema.success).toBe(false);
+    expect(schema.error!.issues.map((i) => i.message)).toContain(tooLong);
+    expect(reportRangeSchema.safeParse({ from: '2024-01-01', to: '2026-01-01' }).success).toBe(true);
+  });
+
   it('rechaza roles sin permiso y rangos inválidos', async () => {
     await expect(getReport(db, seller, range)).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await expect(buildWorkbook(db, seller, range)).rejects.toMatchObject({ code: 'FORBIDDEN' });
@@ -90,6 +102,16 @@ describe('reportes y exportación', () => {
     const row2 = ped.getRow(2);
     expect((row2.getCell(12).value as ExcelJS.CellFormulaValue).formula).toBe('K2/1.18');
     expect((row2.getCell(13).value as ExcelJS.CellFormulaValue).formula).toBe('K2-L2');
+    // Resultado guardado junto a la fórmula: los visores del celular muestran el número sin recalcular.
+    const total2 = row2.getCell(11).value as number;
+    expect((row2.getCell(12).value as ExcelJS.CellFormulaValue).result).toBeCloseTo(total2 / 1.18, 10);
+    expect((row2.getCell(13).value as ExcelJS.CellFormulaValue).result).toBeCloseTo(total2 - total2 / 1.18, 10);
+    const det2 = wb.getWorksheet('Detalle')!.getRow(2);
+    expect((det2.getCell(9).value as ExcelJS.CellFormulaValue).formula).toBe('F2*H2');
+    expect((det2.getCell(9).value as ExcelJS.CellFormulaValue).result).toBeCloseTo(
+      (det2.getCell(6).value as number) * (det2.getCell(8).value as number),
+      10,
+    );
     expect(row2.getCell(11).numFmt).toBe('"S/ "#,##0.00');
     expect(row2.getCell(3).value).toBeInstanceOf(Date);
     // el pedido A se creó 10:00 Lima: Excel muestra esa hora de pared

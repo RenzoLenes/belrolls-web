@@ -1,5 +1,10 @@
 import { z } from 'astro/zod';
 import { isValidDni, normalizePhone } from '../domain/phone';
+import { exceedsYears, RANGE_TOO_LONG } from '../domain/time';
+
+// Máximos de los textos libres (la base usa `text` sin límite: estos son los únicos topes).
+const MAX = { name: 120, address: 300, note: 500, reason: 300, search: 100 } as const;
+const name = z.string().trim().max(MAX.name, `El nombre puede tener hasta ${MAX.name} caracteres`);
 
 // Fecha real en formato YYYY-MM-DD (rechaza 2026-02-30).
 const day = z
@@ -34,13 +39,13 @@ export const deliveryStatusSchema = z.enum(['pending', 'on_the_way', 'delivered'
 // `.optional()` deja pasar `undefined` sin convertirlo en null ni en ''.
 const customerSchema = z.object({
   phone,
-  name: z.string().trim().min(1, 'Falta el nombre del cliente'),
+  name: name.min(1, 'Falta el nombre del cliente'),
   dni: z
     .string()
     .nullable()
     .optional()
     .refine((v) => v == null || v === '' || isValidDni(v), 'El DNI debe tener 8 dígitos'),
-  note: z.string().nullable().optional(),
+  note: z.string().max(MAX.note, `La nota puede tener hasta ${MAX.note} caracteres`).nullable().optional(),
 });
 
 // `unitPrice` es opcional (R9): si falta, el servidor calcula el precio de lista.
@@ -68,8 +73,12 @@ export const createOrderSchema = z.object({
   customer: customerSchema,
   saveAddress: z.boolean(),
   deliveryDate: day,
-  deliveryAddress: z.string().trim().min(1, 'Falta la dirección de entrega'),
-  comment: z.string().nullable().optional(),
+  deliveryAddress: z
+    .string()
+    .trim()
+    .min(1, 'Falta la dirección de entrega')
+    .max(MAX.address, `La dirección puede tener hasta ${MAX.address} caracteres`),
+  comment: z.string().max(MAX.note, `El comentario puede tener hasta ${MAX.note} caracteres`).nullable().optional(),
   paymentMethod: paymentMethodSchema,
   paymentStatus: paymentStatusSchema,
   lines: z.array(lineSchema).min(1, 'El pedido necesita al menos una línea'),
@@ -86,7 +95,11 @@ export const paymentSchema = z.object({ orderId: uuid, status: paymentStatusSche
 export const deliverySchema = z.object({ orderId: uuid, status: deliveryStatusSchema });
 export const voidSchema = z.object({
   orderId: uuid,
-  reason: z.string().trim().min(1, 'Escribe el motivo'),
+  reason: z
+    .string()
+    .trim()
+    .min(1, 'Escribe el motivo')
+    .max(MAX.reason, `El motivo puede tener hasta ${MAX.reason} caracteres`),
 });
 
 export const orderNumberSchema = z.object({ number: z.number().int().min(1) });
@@ -99,12 +112,12 @@ export const orderFiltersSchema = z.object({
   payment: paymentStatusSchema.optional(),
   delivery: deliveryStatusSchema.optional(),
   createdBy: z.string().optional(),
-  search: z.string().trim().optional(),
+  search: z.string().trim().max(MAX.search, `La búsqueda puede tener hasta ${MAX.search} caracteres`).optional(),
 });
 
 export const productSchema = z.object({
   id: id.optional(),
-  name: z.string().trim().min(1, 'El nombre no puede estar vacío'),
+  name: name.min(1, 'El nombre no puede estar vacío'),
   kind: z.enum(['flavor', 'custom_roll', 'box']),
   price: cents,
   boxSize: z.number().int().min(1).nullable().optional(),
@@ -113,7 +126,7 @@ export const productSchema = z.object({
 export const optionSchema = z.object({
   kind: z.enum(['filling', 'cover', 'topping']),
   id: id.optional(),
-  name: z.string().trim().min(1, 'El nombre no puede estar vacío'),
+  name: name.min(1, 'El nombre no puede estar vacío'),
   price: cents,
 });
 
@@ -125,7 +138,7 @@ export const optionVisibleSchema = z.object({
 });
 
 export const userCreateSchema = z.object({
-  name: z.string().trim().min(1, 'Falta el nombre'),
+  name: name.min(1, 'Falta el nombre'),
   email: z.string().trim().email('El correo no es válido'),
   password: z
     .string()
@@ -142,4 +155,5 @@ export const userPasswordSchema = z.object({
 
 export const reportRangeSchema = z
   .object({ from: day, to: day })
-  .refine((r) => r.from <= r.to, { message: 'La fecha inicial es posterior a la final', path: ['from'] });
+  .refine((r) => r.from <= r.to, { message: 'La fecha inicial es posterior a la final', path: ['from'] })
+  .refine((r) => !exceedsYears(r.from, r.to), { message: RANGE_TOO_LONG, path: ['to'] });

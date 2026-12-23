@@ -104,6 +104,30 @@ describe('otros esquemas', () => {
     expect(reportRangeSchema.safeParse({ from: '2026-02-30', to: '2026-03-01' }).success).toBe(false);
   });
 
+  it('textos libres tienen un máximo, con mensaje en español', () => {
+    const long = (n: number) => 'a'.repeat(n);
+    const msgs = (r: { success: boolean; error?: { issues: { message: string }[] } }) => r.error?.issues.map((i) => i.message) ?? [];
+    const order = (over: Record<string, unknown>, customer: Record<string, unknown> = {}) =>
+      createOrderSchema.safeParse({ ...valid, ...over, customer: { ...valid.customer, ...customer } });
+    expect(order({}, { name: long(120) }).success).toBe(true);
+    expect(msgs(order({}, { name: long(121) }))).toContain('El nombre puede tener hasta 120 caracteres');
+    expect(order({}, { note: long(500) }).success).toBe(true);
+    expect(msgs(order({}, { note: long(501) }))).toContain('La nota puede tener hasta 500 caracteres');
+    expect(order({ deliveryAddress: long(300) }).success).toBe(true);
+    expect(msgs(order({ deliveryAddress: long(301) }))).toContain('La dirección puede tener hasta 300 caracteres');
+    expect(order({ comment: long(500) }).success).toBe(true);
+    expect(msgs(order({ comment: long(501) }))).toContain('El comentario puede tener hasta 500 caracteres');
+    expect(voidSchema.safeParse({ orderId: uuid, reason: long(300) }).success).toBe(true);
+    expect(msgs(voidSchema.safeParse({ orderId: uuid, reason: long(301) }))).toContain('El motivo puede tener hasta 300 caracteres');
+    expect(orderFiltersSchema.safeParse({ search: long(100) }).success).toBe(true);
+    expect(msgs(orderFiltersSchema.safeParse({ search: long(101) }))).toContain('La búsqueda puede tener hasta 100 caracteres');
+    expect(msgs(productSchema.safeParse({ name: long(121), kind: 'flavor', price: 100 }))).toContain('El nombre puede tener hasta 120 caracteres');
+    expect(msgs(optionSchema.safeParse({ kind: 'topping', name: long(121), price: 100 }))).toContain('El nombre puede tener hasta 120 caracteres');
+    expect(msgs(userCreateSchema.safeParse({ name: long(121), email: 'a@b.pe', password: 'canela-12345', role: 'sales' }))).toContain(
+      'El nombre puede tener hasta 120 caracteres',
+    );
+  });
+
   it('voidSchema rechaza un motivo en blanco', () => {
     expect(voidSchema.safeParse({ orderId: uuid, reason: '  ' }).success).toBe(false);
     expect(voidSchema.safeParse({ orderId: uuid, reason: 'Cliente canceló' }).success).toBe(true);

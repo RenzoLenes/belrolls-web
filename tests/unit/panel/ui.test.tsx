@@ -146,6 +146,28 @@ describe('Dialog', () => {
     expect(fn).toHaveBeenCalledOnce();
   });
 
+  it('el fondo cierra solo si el toque empieza y termina en el fondo', () => {
+    const fn = vi.fn();
+    render(<Dialog open title="T" onClose={fn}><input aria-label="Campo" /></Dialog>);
+    const overlay = document.querySelector('.p-overlay')!;
+    const inside = screen.getByLabelText('Campo');
+    // Empieza dentro (p. ej. seleccionando texto) y termina en el fondo: no cierra.
+    fireEvent.mouseDown(inside);
+    fireEvent.mouseUp(overlay);
+    fireEvent.click(overlay);
+    expect(fn).not.toHaveBeenCalled();
+    // Empieza en el fondo y termina dentro: tampoco.
+    fireEvent.mouseDown(overlay);
+    fireEvent.mouseUp(inside);
+    fireEvent.click(overlay);
+    expect(fn).not.toHaveBeenCalled();
+    // Solo apretar el botón tampoco cierra: falta soltarlo.
+    fireEvent.mouseDown(overlay);
+    expect(fn).not.toHaveBeenCalled();
+    fireEvent.mouseUp(overlay);
+    expect(fn).toHaveBeenCalledOnce();
+  });
+
   it('Tab no sale de la ventana', () => {
     render(<Dialog open title="T" onClose={() => {}}><button>Uno</button></Dialog>);
     const d = screen.getByRole('dialog');

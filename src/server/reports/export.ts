@@ -146,6 +146,9 @@ export async function buildWorkbook(
   for (const o of orderRows) {
     const items = itemsByOrder.get(o.id) ?? [];
     const n = ped.rowCount + 1;
+    // Cada fórmula lleva su resultado: los visores del celular no recalculan y sin él mostrarían 0.
+    const total = soles(o.total);
+    const net = total / 1.18;
     // Los textos de usuario van como valor de cadena (nunca fórmula) para que `=...` quede como texto.
     const row = ped.addRow([
       o.number,
@@ -158,9 +161,9 @@ export async function buildWorkbook(
       o.comment ?? '',
       items.map((i) => `${i.qty} × ${i.productName}`).join('; '),
       items.reduce((s, i) => s + i.qty, 0),
-      soles(o.total),
-      { formula: `K${n}/1.18` },
-      { formula: `K${n}-L${n}` },
+      total,
+      { formula: `K${n}/1.18`, result: net },
+      { formula: `K${n}-L${n}`, result: total - net },
       PAYMENT_LABEL[o.paymentMethod] ?? o.paymentMethod,
       PAY_STATUS_LABEL[o.paymentStatus] ?? o.paymentStatus,
       DELIVERY_LABEL[o.deliveryStatus] ?? o.deliveryStatus,
@@ -203,7 +206,7 @@ export async function buildWorkbook(
       it.qty,
       soles(it.listUnitPrice),
       soles(it.unitPrice),
-      { formula: `F${n}*H${n}` },
+      { formula: `F${n}*H${n}`, result: it.qty * soles(it.unitPrice) },
       o.seller,
       o.voidedAt ? 'Sí' : 'No',
     ]);

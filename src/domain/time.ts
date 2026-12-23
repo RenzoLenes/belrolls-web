@@ -54,3 +54,14 @@ export function limaMonth(now: Date): { from: string; to: string } {
   const mm = String(m).padStart(2, '0');
   return { from: `${y}-${mm}-01`, to: `${y}-${mm}-${String(last).padStart(2, '0')}` };
 }
+
+// Tope de los reportes: un rango de más de 2 años arma consultas y hojas de Excel enormes.
+export const MAX_REPORT_YEARS = 2;
+export const RANGE_TOO_LONG = 'El rango no puede pasar de 2 años';
+
+// ¿`to` pasa de la misma fecha `years` años después de `from`? (fechas 'YYYY-MM-DD' válidas).
+// Se compara como texto: un 29 de febrero tiene de tope el 28 de febrero de un año no bisiesto.
+export function exceedsYears(from: string, to: string, years: number = MAX_REPORT_YEARS): boolean {
+  const limit = `${String(Number(from.slice(0, 4)) + years).padStart(4, '0')}${from.slice(4)}`;
+  return to > limit;
+}

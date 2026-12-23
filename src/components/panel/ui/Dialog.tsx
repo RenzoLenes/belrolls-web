@@ -19,6 +19,9 @@ export function Dialog({ open, title, subtitle, onClose, footer, children }: Dia
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const titleId = useId();
+  // El fondo cierra solo si el toque empieza y termina en él: así, seleccionar texto de un
+  // campo y soltar fuera de la ventana no la cierra ni pierde lo escrito.
+  const downOnOverlay = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -62,7 +65,17 @@ export function Dialog({ open, title, subtitle, onClose, footer, children }: Dia
 
   if (!open) return null;
   return (
-    <div className="p-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="p-overlay"
+      onMouseDown={(e) => {
+        downOnOverlay.current = e.target === e.currentTarget;
+      }}
+      onMouseUp={(e) => {
+        const close = downOnOverlay.current && e.target === e.currentTarget;
+        downOnOverlay.current = false;
+        if (close) onClose();
+      }}
+    >
       <div ref={ref} className="p-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <div className="p-dialog__head">
           <h3 id={titleId}>{title}</h3>

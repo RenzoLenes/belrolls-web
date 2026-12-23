@@ -1,6 +1,6 @@
 import { and, eq, gte, isNull, lt, sql } from 'drizzle-orm';
 import { can } from '../../domain/permissions';
-import { limaRange } from '../../domain/time';
+import { exceedsYears, limaRange, RANGE_TOO_LONG } from '../../domain/time';
 import type { Actor, OptionKind, PaymentMethod } from '../../domain/types';
 import type { Db } from '../db/client';
 import { orderItemFlavors, orderItemOptions, orderItems, orders, user } from '../db/schema';
@@ -39,6 +39,7 @@ export function validateRange(range: { from: string; to: string }): void {
     throw new DomainError('INVALID', 'El rango de fechas no es válido');
   }
   if (range.from > range.to) throw new DomainError('INVALID', 'La fecha inicial es posterior a la final');
+  if (exceedsYears(range.from, range.to)) throw new DomainError('INVALID', RANGE_TOO_LONG);
 }
 
 export function assertCanReport(actor: Actor): void {
