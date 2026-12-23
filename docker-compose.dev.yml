@@ -1,0 +1,21 @@
+# Postgres local para desarrollo y pruebas (puerto 5436 solo en loopback).
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: belrolls
+      POSTGRES_PASSWORD: belrolls
+      POSTGRES_DB: belrolls
+    ports:
+      - '127.0.0.1:5436:5432'
+    volumes:
+      - pgdata-dev:/var/lib/postgresql
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U belrolls -d belrolls']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata-dev:

@@ -13,18 +13,41 @@
     "check": "astro check",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check:launch": "node scripts/check-launch.mjs"
+    "check:launch": "node scripts/check-launch.mjs",
+    "db:up": "docker compose -f docker-compose.dev.yml up -d --wait",
+    "db:generate": "drizzle-kit generate",
+    "panel:seed": "tsx scripts/panel-seed.ts",
+    "panel:create-admin": "tsx scripts/panel-create-admin.ts",
+    "e2e:setup": "tsx scripts/panel-e2e-setup.ts",
+    "start": "node scripts/start.mjs"
   },
   "dependencies": {
+    "@astrojs/node": "11.2.2",
+    "@astrojs/react": "7.1.11",
     "@fontsource/bagel-fat-one": "^5.3.1",
     "@fontsource/borel": "^5.3.1",
     "@fontsource/figtree": "^5.3.1",
-    "astro": "7.5.2"
+    "astro": "7.5.2",
+    "better-auth": "1.7.31",
+    "drizzle-orm": "0.45.4",
+    "exceljs": "4.4.0",
+    "lucide-react": "1.96.0",
+    "postgres": "4.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsx": "4.23.16",
+    "zustand": "5.1.1"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
+    "@electric-sql/pglite": "0.6.4",
     "@playwright/test": "1.66.1",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "drizzle-kit": "0.31.11",
+    "jsdom": "31.3.0",
     "typescript": "^6.0.3",
     "vitest": "5.1.2"
   }

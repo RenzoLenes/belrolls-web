@@ -1,0 +1,11 @@
+node_modules
+dist
+.astro
+.git
+.env*
+!.env.example
+test-results
+playwright-report
+.superpowers
+docs
+art

@@ -1,0 +1,29 @@
+# Producción: Postgres sin puerto publicado; la app solo escucha en loopback.
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: belrolls
+      POSTGRES_PASSWORD: belrolls
+      POSTGRES_DB: belrolls
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U belrolls -d belrolls']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  app:
+    build: .
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:4321:4321'
+    restart: unless-stopped
+
+volumes:
+  pgdata:
