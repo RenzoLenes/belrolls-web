@@ -1,6 +1,6 @@
 import { defineMiddleware } from 'astro:middleware';
 import { getAuth } from './server/auth/auth';
-import { guardRoute, isPanelApiPath, isPanelPath } from './server/auth/route-guard';
+import { guardRoute, isPanelApiPath, isPanelPath, needsActor } from './server/auth/route-guard';
 import { readActor } from './server/auth/session';
 
 const FORBIDDEN_PAGE = `<!doctype html>
@@ -33,12 +33,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   // La web pública y /api/auth/* (Better Auth maneja su propio login) pasan sin tocar la base.
-  if (!isPanelPath(pathname)) return next();
+  if (!needsActor(pathname)) return next();
 
   const { actor, setCookie } = await readActor(getAuth(), context.request.headers);
   context.locals.actor = actor;
 
-  const decision = guardRoute(pathname, actor);
+  // En /_actions/* solo se resuelve el actor: cada acción lo exige por su cuenta.
+  const decision = isPanelPath(pathname) ? guardRoute(pathname, actor) : ({ type: 'allow' } as const);
   const isApi = isPanelApiPath(pathname);
   let response: Response;
   if (decision.type === 'allow') {

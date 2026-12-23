@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../../../src/domain/types';
-import { guardRoute, isPanelPath } from '../../../src/server/auth/route-guard';
+import { guardRoute, isPanelPath, needsActor } from '../../../src/server/auth/route-guard';
 
 const admin: Actor = { id: 'a', name: 'Admin', role: 'admin' };
 const sales: Actor = { id: 's', name: 'Ana', role: 'sales' };
@@ -91,5 +91,20 @@ describe('isPanelPath', () => {
     expect(isPanelPath('/panelx')).toBe(false);
     expect(isPanelPath('/api/panelista')).toBe(false);
     expect(isPanelPath('/api/auth/get-session')).toBe(false);
+  });
+});
+
+describe('needsActor', () => {
+  it('panel, su API y las Astro Actions; nada más', () => {
+    expect(needsActor('/_actions/orders.create')).toBe(true);
+    expect(needsActor('/_actions/users.setRole/')).toBe(true);
+    expect(needsActor('/panel/x')).toBe(true);
+    expect(needsActor('/panel/login')).toBe(true);
+    expect(needsActor('/api/panel/export')).toBe(true);
+    expect(needsActor('/')).toBe(false);
+    expect(needsActor('/_astro/x.js')).toBe(false);
+    expect(needsActor('/api/auth/sign-in/email')).toBe(false);
+    expect(needsActor('/_actionsx/y')).toBe(false);
+    expect(needsActor('/sabores')).toBe(false);
   });
 });

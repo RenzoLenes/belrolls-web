@@ -20,6 +20,13 @@ export function isPanelPath(pathname: string): boolean {
   return isPanelSegments(segments(pathname));
 }
 
+// Rutas que necesitan `locals.actor`: el panel, su API y las Astro Actions (/_actions/*).
+// En las acciones no se aplica guardRoute: cada acción exige su actor (Task 9).
+export function needsActor(pathname: string): boolean {
+  const s = segments(pathname);
+  return isPanelSegments(s) || s[0] === '_actions';
+}
+
 export function isPanelApiPath(pathname: string): boolean {
   const s = segments(pathname);
   return s[0] === 'api' && s[1] === 'panel';
