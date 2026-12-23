@@ -16,5 +16,6 @@ COPY --from=build /app/drizzle ./drizzle
 COPY --from=build /app/scripts ./scripts
 # Los scripts panel:* importan desde src/.
 COPY --from=build /app/src ./src
+USER node
 EXPOSE 4321
 CMD ["node","scripts/start.mjs"]
