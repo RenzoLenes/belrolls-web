@@ -12,7 +12,7 @@ import type {
   PaymentStatus,
 } from '../../domain/types';
 import { getPanelCatalog } from '../catalog/service';
-import { findCustomerByPhone, upsertCustomer, type Customer } from '../customers/repo';
+import { countOrdersOf, findCustomerByPhone, upsertCustomer, type Customer } from '../customers/repo';
 import type { Db } from '../db/client';
 import { DomainError } from '../errors';
 import {
@@ -494,9 +494,14 @@ export async function salesToday(
   return salesBetween(db, { createdBy: actor.id, start, end });
 }
 
-export async function findCustomerFor(db: Db, actor: Actor, phone: string): Promise<Customer | null> {
+// El cliente con cuántos pedidos hizo antes (sin anulados), para el aviso del POS.
+export type FoundCustomer = Customer & { orderCount: number };
+
+export async function findCustomerFor(db: Db, actor: Actor, phone: string): Promise<FoundCustomer | null> {
   if (!can(actor, 'order.create')) forbidden('buscar clientes');
   const normalized = typeof phone === 'string' ? normalizePhone(phone) : null;
   if (!normalized) invalid('El teléfono debe tener 9 dígitos');
-  return findCustomerByPhone(db, normalized);
+  const customer = await findCustomerByPhone(db, normalized);
+  if (!customer) return null;
+  return { ...customer, orderCount: await countOrdersOf(db, customer.id) };
 }

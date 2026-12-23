@@ -5,19 +5,21 @@ interface ProductTileProps {
   /** En céntimos. */
   price: number;
   image?: string;
+  /** Sin foto: lo que va en el recuadro (por defecto, la inicial del nombre). */
+  placeholder?: string;
   exclusive?: boolean;
   count?: number;
   onAdd: () => void;
 }
 
-export function ProductTile({ name, price, image, exclusive, count = 0, onAdd }: ProductTileProps) {
+export function ProductTile({ name, price, image, placeholder, exclusive, count = 0, onAdd }: ProductTileProps) {
   return (
     <button type="button" className="p-tile" onClick={onAdd}>
       {image ? (
         <img src={image} alt="" className="p-tile__img" />
       ) : (
         <span className="p-tile__img p-tile__initial" aria-hidden="true">
-          {name.trim().charAt(0).toUpperCase()}
+          {placeholder ?? name.trim().charAt(0).toUpperCase()}
         </span>
       )}
       {exclusive && <span className="p-tile__tag">Exclusivo</span>}

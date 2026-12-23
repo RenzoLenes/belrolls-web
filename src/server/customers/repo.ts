@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm';
+import { and, count, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../db/client';
-import { customers } from '../db/schema';
+import { customers, orders } from '../db/schema';
 
 export type Customer = typeof customers.$inferSelect;
 
@@ -17,6 +17,15 @@ export interface CustomerInput {
 export async function findCustomerByPhone(db: Db, phone: string): Promise<Customer | null> {
   const [row] = await db.select().from(customers).where(eq(customers.phone, phone)).limit(1);
   return row ?? null;
+}
+
+// Pedidos que ya hizo el cliente, sin contar los anulados (aviso «N pedidos antes» del POS).
+export async function countOrdersOf(db: Db, customerId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(orders)
+    .where(and(eq(orders.customerId, customerId), isNull(orders.voidedAt)));
+  return row?.n ?? 0;
 }
 
 // Un solo cliente por teléfono. Con `saveAddress: false` la dirección de un cliente

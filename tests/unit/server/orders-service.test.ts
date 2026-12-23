@@ -235,6 +235,15 @@ describe('servicio de pedidos', () => {
       await expect(findCustomerFor(db, seller, '911111111')).resolves.toBeNull();
     });
 
+    it('findCustomerFor cuenta los pedidos anteriores del cliente, sin los anulados', async () => {
+      const phone = nextPhone();
+      await newOrder({ customer: { phone, name: 'Elsa' } });
+      const second = await newOrder({ customer: { phone, name: 'Elsa' } });
+      await newOrder({ customer: { phone, name: 'Elsa' } });
+      await voidOrder(db, admin, second.id, 'Pedido duplicado');
+      await expect(findCustomerFor(db, seller, phone)).resolves.toMatchObject({ name: 'Elsa', orderCount: 2 });
+    });
+
     it('cliente nuevo toma la dirección del pedido; uno existente solo con saveAddress', async () => {
       const phone = nextPhone();
       await newOrder({ customer: { phone, name: 'Dora' }, deliveryAddress: 'Calle 1', saveAddress: false });
