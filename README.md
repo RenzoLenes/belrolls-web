@@ -153,6 +153,60 @@ Todavía no está publicada. Cuando se decida el dominio, los pasos serían:
 Desde ahí, cada cambio que guardes en GitHub (un precio, un sabor, una temporada) se publica
 solo en uno o dos minutos. Si una compilación falla, sigue en línea la versión anterior.
 
+## Panel
+
+El panel de ventas interno vive en `/panel` (POS, pedidos, reportes, productos y usuarios). A
+diferencia de la web pública, corre en el servidor y usa Postgres. La especificación está en
+`docs/superpowers/specs/2026-12-23-sales-panel-design.md`.
+
+### Levantarlo en local
+
+1. Postgres de desarrollo (Docker, puerto 5437 solo en `127.0.0.1`, con las bases `belrolls` y
+   `belrolls_test`):
+
+   ```sh
+   pnpm db:up
+   ```
+
+2. Variables de entorno en la terminal (ver `.env.example`):
+
+   ```sh
+   export DATABASE_URL=postgres://belrolls:belrolls@127.0.0.1:5437/belrolls
+   export BETTER_AUTH_SECRET="$(openssl rand -base64 32)"
+   export BETTER_AUTH_URL=http://localhost:4321
+   ```
+
+3. Crear las tablas y sembrar el catálogo (los dos se pueden repetir sin problema):
+
+   ```sh
+   pnpm exec drizzle-kit migrate
+   pnpm panel:seed
+   ```
+
+4. `pnpm dev` y entrar a <http://localhost:4321/panel>.
+
+### Crear el primer admin
+
+No hay registro abierto. El primer admin se crea desde la terminal, con las mismas variables:
+
+```sh
+pnpm panel:create-admin --email ana@belrolls.pe --name "Ana"
+```
+
+Pide la contraseña dos veces sin mostrarla (mínimo 10 caracteres). Si el correo ya existe, no
+hace nada. Desde ahí, el admin crea a los demás en **Usuarios** del panel.
+
+### Pruebas del panel
+
+`pnpm test:e2e` prepara sola la base `belrolls_test`: la borra, la migra, siembra el catálogo y crea
+3 usuarios de prueba (`admin@belrolls.test`, `ventas@belrolls.test` y `logistica@belrolls.test`,
+en `tests/e2e/fixtures/panel-users.ts`). Después compila y levanta el build con `astro preview`.
+El script (`pnpm e2e:setup`) se niega a correr si el nombre de la base en `DATABASE_URL` no
+termina en `_test`, así que nunca toca la de desarrollo. Antes hay que tener `pnpm db:up` corriendo.
+
+En GitHub Actions (`.github/workflows/ci.yml`) cada PR y cada push a `main` corren `pnpm check`,
+`pnpm test`, `pnpm test:e2e` y `docker build .`. El despliegue al servidor es aparte.
+
 ## Para quien programa
 
 ```sh
