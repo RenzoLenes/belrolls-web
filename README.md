@@ -1,8 +1,9 @@
 # Belrolls · web
 
 La página donde tus clientes arman su rol o eligen un sabor de la casa y te mandan el pedido
-por WhatsApp ya escrito. No tiene base de datos ni panel: todo lo que cambia (precios, sabores,
-días de entrega) vive en **dos archivos de texto**. Los editas, vuelves a publicar y listo.
+por WhatsApp ya escrito. La web pública no usa base de datos: todo lo que cambia (precios,
+sabores, días de entrega) vive en **dos archivos de texto**. Los editas, vuelves a publicar y
+listo. El panel de ventas interno (`/panel`) sí usa Postgres; ver la sección [Panel](#panel).
 
 | Qué quieres cambiar | Archivo |
 |---|---|

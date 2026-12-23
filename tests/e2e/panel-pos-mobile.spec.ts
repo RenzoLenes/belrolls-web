@@ -29,6 +29,7 @@ test('dos toques a Clásico se ven en la barra de abajo', async ({ page }) => {
 
 test('el menú se abre desde las iniciales', async ({ page }) => {
   await page.goto('/panel/pos');
+  await waitForIslands(page);
   const toggle = page.getByRole('button', { name: 'Abrir el menú' });
   await expect(toggle).toHaveText('VV');
   // Cerrado, el menú no se ve (display: none en el celular).

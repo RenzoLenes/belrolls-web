@@ -11,34 +11,31 @@ import type { Db } from '../src/server/db/client';
 import * as schema from '../src/server/db/schema';
 import { bootstrapAdmin, createUser } from '../src/server/users/service';
 import { PANEL_USERS } from '../tests/e2e/fixtures/panel-users';
+import { checkTestDatabaseUrl, isTestDatabaseName } from './e2e-database-guard';
 
 function fail(message: string): never {
   console.error(message);
   process.exit(1);
 }
 
-// Nombre de la base de una URL de Postgres: 'postgres://u:p@host:5437/belrolls_test' → 'belrolls_test'.
-function databaseName(url: string): string | null {
-  try {
-    const name = decodeURIComponent(new URL(url).pathname.replace(/^\//, ''));
-    return name || null;
-  } catch {
-    return null;
-  }
-}
+// Primera capa, antes de abrir cualquier conexión: la URL nombra una base `_test` y nada
+// más (sin `?dbname=` ni otros parámetros que postgres.js usaría en su lugar).
+const guard = checkTestDatabaseUrl(process.env.DATABASE_URL);
+if (!guard.ok) fail(guard.error);
+const url = process.env.DATABASE_URL!;
+const name = guard.database;
 
-const url = process.env.DATABASE_URL;
-if (!url) fail('Falta DATABASE_URL');
-const name = databaseName(url);
-// Esta revisión va antes de abrir cualquier conexión.
-if (!name || !name.endsWith('_test')) {
-  fail(`La base de las e2e debe terminar en "_test" y es "${name ?? '(sin nombre)'}": no se toca.`);
-}
-
-const client = postgres(url, { max: 1, onnotice: () => {} });
+// `database` explícito: postgres.js lo prefiere a todo lo demás, así que se conecta a la base revisada.
+const client = postgres(url, { max: 1, database: name, onnotice: () => {} });
 let exitCode = 0;
 try {
   const db = drizzle(client, { schema }) as unknown as Db;
+
+  // Segunda capa, antes del primer DROP: la base a la que de verdad se conectó.
+  const [{ current }] = await client<{ current: string }[]>`select current_database() as current`;
+  if (!isTestDatabaseName(current)) {
+    throw new Error(`Conectado a "${current}", que no termina en "_test": no se toca.`);
+  }
 
   // Esquema desde cero: las tablas en `public` y el registro de migraciones en `drizzle`.
   await db.execute(sql`DROP SCHEMA IF EXISTS drizzle CASCADE`);
