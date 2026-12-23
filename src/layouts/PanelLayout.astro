@@ -55,6 +55,7 @@ const logoVar = `--p-logo:url(${logo.src})`;
       </header>
 
       <aside class="p-side" id="p-side">
+       <div class="p-side__in">
         <span class="p-logo" role="img" aria-label="Belrolls"></span>
         <nav class="p-nav" aria-label="Panel">
           {
@@ -75,8 +76,9 @@ const logoVar = `--p-logo:url(${logo.src})`;
         </div>
         <button type="button" class="p-signout" id="p-signout">
           <LogOut size={20} strokeWidth={2} aria-hidden="true" />
-          Cerrar sesión
+          <span class="p-signout__label">Cerrar sesión</span>
         </button>
+       </div>
       </aside>
 
       <main class="p-main">
@@ -94,14 +96,25 @@ const logoVar = `--p-logo:url(${logo.src})`;
         toggle.setAttribute('aria-label', open ? 'Cerrar el menú' : 'Abrir el menú');
       });
 
-      // Cerrar sesión: avisa al servidor y vuelve al login.
+      // Cerrar sesión: solo vuelve al login si el servidor confirma; si falla, avisa y deja reintentar.
+      import { toastStore } from '../components/panel/stores/toast-store';
       const signOut = document.getElementById('p-signout') as HTMLButtonElement | null;
       signOut?.addEventListener('click', async () => {
+        if (signOut.disabled) return;
         signOut.disabled = true;
+        signOut.setAttribute('aria-busy', 'true');
         try {
-          await fetch('/api/auth/sign-out', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
-        } finally {
+          const res = await fetch('/api/auth/sign-out', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: '{}',
+          });
+          if (!res.ok) throw new Error(String(res.status));
           location.href = '/panel/login';
+        } catch {
+          signOut.disabled = false;
+          signOut.removeAttribute('aria-busy');
+          toastStore.getState().push({ kind: 'error', text: 'No se pudo cerrar la sesión, intenta de nuevo' });
         }
       });
     </script>
