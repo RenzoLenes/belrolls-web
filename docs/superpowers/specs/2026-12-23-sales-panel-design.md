@@ -77,7 +77,9 @@ Un pedido está **cerrado** cuando está pagado y entregado, y no está anulado.
 
 ## 5. Pantallas
 
-Todas bajo `/panel`, y todas funcionan igual en celular y en laptop. Usan los colores y las letras de Belrolls, más sobrias que la web: botones grandes y sin animaciones que estorben.
+Todas bajo `/panel`, y todas funcionan igual en celular y en laptop. Su aspecto lo fija el design system del panel (sección 5.1).
+
+**Carga.** Toda vista que espera datos muestra un esqueleto con la forma de lo que va a aparecer. Donde no tiene sentido un esqueleto, como en un botón que envía, se usa un spinner. Nunca «Cargando...» ni tres puntitos. Es regla del repo (`CLAUDE.md`).
 
 - **Entrar** (`/panel/login`): correo y contraseña. Cada rol llega a su inicio.
 - **POS** (`/panel/pos`), en 3 pasos:
@@ -102,20 +104,35 @@ Todas bajo `/panel`, y todas funcionan igual en celular y en laptop. Usan los co
   - Hoja «Detalle»: una fila por producto, con opciones y sabores de caja.
 - **Productos** y **Usuarios** (solo admin): crear, editar, ocultar o mostrar, cambiar rol, desactivar y restablecer contraseña.
 
+### 5.1 Design system del panel
+
+**Pendiente.** Se define y se aprueba antes del plan, en un documento propio (`docs/superpowers/specs/2026-12-23-panel-design-system.md`) con una página de muestra local. Debe cubrir:
+- Colores y su uso, a partir de la marca: guinda `#7B011A` y crema `#F6F6CD`.
+- Letras y tamaños, espaciado, bordes y sombras.
+- Componentes:
+  - Botones, campos, selectores y pestañas.
+  - Tarjeta de producto del POS, carrito y tabla o tarjeta de pedido.
+  - Etiquetas de estado de pago y de entrega.
+  - Ventanas, avisos y números de reporte.
+  - Esqueletos y spinner.
+- Estados de cada componente: normal, encima, enfocado, deshabilitado, error y cargando.
+
 ## 6. Arquitectura
 
 Astro deja de ser solo estático: corre como servidor de Node con su adaptador. La web pública sigue prerenderizada; las páginas de `/panel` se arman en el servidor en cada visita.
 
 Capas, y cada una solo llama a la de abajo:
 
-1. **Pantallas** (`src/pages/panel/`, `src/components/panel/`): solo muestran; no tocan la base de datos.
+1. **Pantallas** (`src/pages/panel/`, `src/components/panel/`): solo muestran; no tocan la base de datos. Las partes interactivas (POS, lista de pedidos, reportes, productos, usuarios) son islas de React dentro de las páginas de Astro. Su estado vive en stores de Zustand (`src/components/panel/stores/`).
+   - **Cambios instantáneos:** cada acción del usuario cambia el store al momento y luego llama a la acción del servidor. Si el servidor la rechaza, el store vuelve al estado anterior y sale un aviso con el motivo.
+   - **Tras confirmar:** el store se queda con lo que devuelve el servidor (número de pedido, totales, historial), para no mostrar datos inventados.
 2. **Entrada** (`src/middleware.ts`, `src/actions/`, `src/pages/api/`): revisa sesión y rol, y valida con Zod. Las acciones de Astro cubren los formularios; la exportación es una ruta de API.
 3. **Negocio** (`src/server/`): reglas en TypeScript sin dependencias de Astro: totales, cajas, cierre, permisos por rol, la regla del mismo día y los reportes. Si un día se agrega Hono u otra API, usa estas mismas funciones.
 4. **Datos** (`src/server/db/`): Drizzle sobre Postgres. Es el único código que hace consultas.
 
 El permiso se revisa en la entrada y otra vez en el negocio.
 
-**Librerías:** `@astrojs/node`, Drizzle ORM y drizzle-kit, Better Auth y una librería para escribir `.xlsx` en el servidor. Las versiones se fijan en el plan, compatibles con Astro 7.5.2.
+**Librerías:** `@astrojs/node`, `@astrojs/react` y Zustand, Drizzle ORM y drizzle-kit, Better Auth y una librería para escribir `.xlsx` en el servidor. Las versiones se fijan en el plan, compatibles con Astro 7.5.2.
 
 ## 7. Seguridad
 
@@ -149,10 +166,12 @@ El permiso se revisa en la entrada y otra vez en el negocio.
   - Cierre.
   - La regla del mismo día en hora de Lima, incluso cerca de la medianoche.
   - Reportes con anulados.
+  - Stores de Zustand: el cambio se ve antes de que responda el servidor y se revierte si falla.
 - **Vitest con Postgres de prueba, permisos:** por cada rol, cada acción prohibida de la sección 3 es rechazada, y un usuario desactivado ya no puede actuar.
 - **Playwright, flujo completo:**
   1. Ventas entra.
   2. Registra un pedido con un sabor, un rol armado y una caja.
   3. Lo marca pagado y entregado.
   4. El admin entra, ve el reporte y descarga el Excel con las dos hojas.
+  - Con la red lenta, cada vista muestra su esqueleto y ninguna muestra el texto «Cargando».
 - Las pruebas actuales de la web siguen pasando, y la web pública sigue saliendo prerenderizada.
