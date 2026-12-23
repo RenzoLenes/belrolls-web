@@ -19,12 +19,18 @@ export interface PosScreenProps {
   catalog: PanelCatalog;
   /** productId → URL de la foto. */
   images: Record<string, string>;
-  /** R4: con orderId se guarda con orders.edit en vez de crear (Task 13, «Editar»). */
-  initial?: { orderId: string; input: CreateOrderInput };
+  /**
+   * R4: con orderId se guarda con orders.edit en vez de crear (Task 13, «Editar»).
+   * `stored`: DNI y nota guardados del cliente del pedido; se muestran mientras el teléfono
+   * sea el del pedido y no se toquen, pero no se mandan (R8).
+   */
+  initial?: { orderId: string; input: CreateOrderInput; stored?: StoredCustomer };
   api?: PosApi;
   /** Después de guardar una edición (Task 13 decide a dónde volver). */
   onSaved?: (result: { number: number }) => void;
 }
+
+type StoredCustomer = { dni: string | null; note: string | null };
 
 const STEPS = [
   { n: 1 as const, label: 'Productos', sub: 'Toca los productos para agregarlos.' },
@@ -88,6 +94,11 @@ export function PosScreen({ catalog, images, initial, api = posApi, onSaved }: P
   const initialPhone = useRef(initial ? normalizePhone(initial.input.customer.phone) : null);
 
   const found = lookup?.customer ?? null;
+  // Qué DNI y nota guardados se muestran: los del cliente encontrado o, al editar con el
+  // teléfono del pedido, los de su propio cliente. Lo no tocado sigue en undefined (R8).
+  const stored: StoredCustomer | null =
+    found ??
+    (initial?.stored && normalizePhone(s.customer.phone) === initialPhone.current ? initial.stored : null);
   const total = s.total();
   const count = s.count();
   const today = todayInLima();
@@ -284,6 +295,7 @@ export function PosScreen({ catalog, images, initial, api = posApi, onSaved }: P
               comment={s.comment}
               minDate={editing ? undefined : today}
               found={found}
+              stored={stored}
               lookedUp={lookup ? lookup.customer !== null : null}
               looking={looking}
               errors={errors}

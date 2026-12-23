@@ -332,6 +332,60 @@ describe('OrderDetail', () => {
     expect(screen.getByText('S/ 48.00', { selector: '.p-items__total strong' })).toBeTruthy();
   });
 
+  // I1/R8 en edición: DNI y nota sin tocar no viajan, así nunca pisan al cliente de otro teléfono.
+  describe('«Editar» y el DNI/nota del cliente (R8)', () => {
+    const ana = {
+      id: 'c-ana', name: 'Ana Torres', phone: '+51944555666', dni: '87654321', address: 'Jr. Ica 45', note: 'Nota de Ana',
+      createdBy: 'u-sales', createdAt: NOW, orderCount: 3,
+    };
+    function openEdit(findByPhone = vi.fn(async () => null as typeof ana | null)) {
+      const pos = { create: vi.fn(), edit: vi.fn(async () => ({ number: 12 })), findByPhone };
+      render(<OrderDetail actor={sales} initial={detail()} catalog={catalog} api={detailApi()} posApi={pos} now={NOW} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Continuar/ }));
+      return pos;
+    }
+    async function save(pos: ReturnType<typeof openEdit>) {
+      fireEvent.click(screen.getByRole('button', { name: /^Continuar/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+      await flush();
+      await flush();
+      const [, sent] = pos.edit.mock.calls[0] as unknown as [string, { customer: Record<string, unknown> }];
+      return sent.customer;
+    }
+
+    it('sin tocar nada: muestra el DNI y la nota guardados, pero no los manda', async () => {
+      const pos = openEdit();
+      expect(screen.getByLabelText('DNI (opcional)')).toHaveValue('12345678');
+      expect(screen.getByLabelText('Nota del cliente (opcional)')).toHaveValue('Cliente frecuente');
+      const customer = await save(pos);
+      expect(customer).not.toHaveProperty('dni');
+      expect(customer).not.toHaveProperty('note');
+    });
+
+    it('cambiar el teléfono a otro cliente: muestra los datos de ese cliente y no manda DNI ni nota', async () => {
+      const pos = openEdit(vi.fn(async () => ana));
+      const phone = screen.getByLabelText('Teléfono');
+      fireEvent.change(phone, { target: { value: '944555666' } });
+      fireEvent.blur(phone);
+      await flush();
+      expect(screen.getByLabelText('DNI (opcional)')).toHaveValue('87654321');
+      expect(screen.getByLabelText('Nota del cliente (opcional)')).toHaveValue('Nota de Ana');
+      const customer = await save(pos);
+      expect(customer).toMatchObject({ phone: '944555666', name: 'Ana Torres' });
+      expect(customer).not.toHaveProperty('dni');
+      expect(customer).not.toHaveProperty('note');
+    });
+
+    it('escribir un DNI nuevo sí lo manda', async () => {
+      const pos = openEdit();
+      fireEvent.change(screen.getByLabelText('DNI (opcional)'), { target: { value: '11223344' } });
+      const customer = await save(pos);
+      expect(customer.dni).toBe('11223344');
+      expect(customer).not.toHaveProperty('note');
+    });
+  });
+
   it('«Anular» abre la ventana y manda el motivo; el pedido queda «Anulado» al instante', async () => {
     const api = detailApi({ void: vi.fn(() => never<OrderSummary>()) });
     render(<OrderDetail actor={sales} initial={detail()} api={api} now={NOW} />);
@@ -422,7 +476,7 @@ describe('historial y edición', () => {
     const init = detailToInitial(d);
     expect(init.orderId).toBe(d.id);
     expect(init.input).toMatchObject({
-      customer: { phone: '+51933632662', name: 'María Pérez', dni: '12345678', note: 'Cliente frecuente' },
+      customer: { phone: '+51933632662', name: 'María Pérez' },
       saveAddress: false,
       deliveryDate: '2026-12-24',
       deliveryAddress: 'Av. Larco 123, Miraflores',
@@ -430,6 +484,10 @@ describe('historial y edición', () => {
       paymentMethod: 'yape',
       paymentStatus: 'pending',
     });
+    // R8: DNI y nota quedan sin tocar (undefined); el POS muestra lo guardado aparte.
+    expect(init.input.customer).not.toHaveProperty('dni');
+    expect(init.input.customer).not.toHaveProperty('note');
+    expect(init.stored).toEqual({ dni: '12345678', note: 'Cliente frecuente' });
     expect(init.input.lines).toEqual([
       { kind: 'flavor', productId: 'clasico', qty: 2, unitPrice: 1400 },
       { kind: 'custom_roll', productId: 'rol-armado', qty: 1, unitPrice: 2100, fillingId: 'nutella', coverId: 'nutella', toppingIds: ['fresas'] },

@@ -21,8 +21,10 @@ interface CustomerStepProps {
   deliveryDate: string;
   comment: string;
   minDate?: string;
-  /** Cliente encontrado por teléfono; sus DNI y nota se muestran mientras no se toquen. */
+  /** Cliente encontrado por teléfono (aviso «✓ nombre · N pedidos antes»). */
   found: FoundCustomer | null;
+  /** DNI y nota guardados que se muestran mientras no se toquen; por defecto, los de `found`. */
+  stored?: { dni: string | null; note: string | null } | null;
   /** null = aún no se buscó; false = no existe. */
   lookedUp: boolean | null;
   looking: boolean;
@@ -49,8 +51,9 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 
 export function CustomerStep(p: CustomerStepProps) {
   // R8: undefined = no tocado. Se muestra lo guardado del cliente, pero no se manda.
-  const dni = p.customer.dni ?? p.found?.dni ?? '';
-  const note = p.customer.note ?? p.found?.note ?? '';
+  const base = p.stored !== undefined ? p.stored : p.found;
+  const dni = p.customer.dni ?? base?.dni ?? '';
+  const note = p.customer.note ?? base?.note ?? '';
 
   return (
     <div className="p-steps-body">

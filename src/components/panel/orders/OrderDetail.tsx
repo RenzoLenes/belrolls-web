@@ -99,9 +99,14 @@ export function describeEvent(e: OrderEventRow): { text: string; when: string; c
   return { text, when, changes };
 }
 
-// El pedido guardado como entrada del POS (R4/R8/R9): cada línea lleva su precio cobrado;
-// DNI y nota van como están guardados, así se ven en el paso del cliente y se conservan.
-export function detailToInitial(d: Detail): { orderId: string; input: CreateOrderInput } {
+// El pedido guardado como entrada del POS (R4/R8/R9): cada línea lleva su precio cobrado.
+// DNI y nota quedan sin tocar (undefined): el servidor conserva lo guardado y nunca se copian
+// a otro cliente si cambia el teléfono (I1). `stored` solo sirve para mostrarlos en el paso del cliente.
+export function detailToInitial(d: Detail): {
+  orderId: string;
+  input: CreateOrderInput;
+  stored: { dni: string | null; note: string | null };
+} {
   const toLine = (it: PricedItem): LineInput => {
     if (it.kind === 'custom_roll') {
       const ids = (k: string) => it.options.filter((o) => o.kind === k).map((o) => o.optionId);
@@ -129,7 +134,7 @@ export function detailToInitial(d: Detail): { orderId: string; input: CreateOrde
   return {
     orderId: d.id,
     input: {
-      customer: { phone: d.customer.phone, name: d.customer.name, dni: d.customer.dni, note: d.customer.note },
+      customer: { phone: d.customer.phone, name: d.customer.name },
       // La dirección cambiada al editar es solo de este pedido.
       saveAddress: false,
       deliveryDate: d.deliveryDate,
@@ -139,6 +144,7 @@ export function detailToInitial(d: Detail): { orderId: string; input: CreateOrde
       paymentStatus: d.payment,
       lines: d.items.map(toLine),
     },
+    stored: { dni: d.customer.dni, note: d.customer.note },
   };
 }
 
