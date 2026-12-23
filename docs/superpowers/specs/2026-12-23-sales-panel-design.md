@@ -106,16 +106,7 @@ Todas bajo `/panel`, y todas funcionan igual en celular y en laptop. Su aspecto 
 
 ### 5.1 Design system del panel
 
-**Pendiente.** Se define y se aprueba antes del plan, en un documento propio (`docs/superpowers/specs/2026-12-23-panel-design-system.md`) con una página de muestra local. Debe cubrir:
-- Colores y su uso, a partir de la marca: guinda `#7B011A` y crema `#F6F6CD`.
-- Letras y tamaños, espaciado, bordes y sombras.
-- Componentes:
-  - Botones, campos, selectores y pestañas.
-  - Tarjeta de producto del POS, carrito y tabla o tarjeta de pedido.
-  - Etiquetas de estado de pago y de entrega.
-  - Ventanas, avisos y números de reporte.
-  - Esqueletos y spinner.
-- Estados de cada componente: normal, encima, enfocado, deshabilitado, error y cargando.
+Estilo «C · Barra guinda»: menú lateral guinda con el logo en crema, contenido en crema claro y tarjetas blancas. Colores, letras, espacios, componentes, estados y reglas de carga están en `docs/superpowers/specs/2026-12-23-panel-design-system.md`.
 
 ## 6. Arquitectura
 
