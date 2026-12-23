@@ -33,7 +33,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const SEARCH_WAIT_MS = 300;
 
 // R17: admin y ventas abren en «Desde hoy». El repo ordena por fecha de entrega ascendente,
-// así que sin filtro la lista empezaría por los pedidos más viejos. Logística abre en «Todas»:
+// así que sin filtro la lista empezaría por los pedidos más viejos. R20: «Desde hoy» también
+// trae los pedidos abiertos atrasados (sin pagar o sin entregar). Logística abre en «Todas»:
 // el servicio ya le fija su lista y un pendiente de ayer no debe quedar escondido.
 function defaultDay(actor: Actor): DayFilter {
   return actor.role === 'logistics' ? 'all' : 'from_today';
@@ -65,7 +66,7 @@ const DELIVERIES: { id: UiFilters['delivery']; label: string }[] = [
 function toQuery(f: UiFilters, now: Date): OrderFilters {
   const q: OrderFilters = {};
   if (f.day === 'from_today') {
-    q.deliveryFrom = limaDay(now);
+    q.openOrFrom = limaDay(now);
   } else if (f.day !== 'all') {
     const day = limaDay(f.day === 'today' ? now : new Date(now.getTime() + DAY_MS));
     q.deliveryFrom = day;

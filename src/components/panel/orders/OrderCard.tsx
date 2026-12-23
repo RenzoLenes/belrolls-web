@@ -16,7 +16,7 @@ export function OrderCard({ order, actor, busy, onPay, onAdvance, now }: OrderIt
         <small>{order.itemsSummary}</small>
       </a>
       <div className="p-badges">
-        <Badges order={order} />
+        <Badges order={order} now={now} />
         <DueNote order={order} actor={actor} />
       </div>
       <QuickActions order={order} actor={actor} busy={busy} onPay={onPay} onAdvance={onAdvance} />

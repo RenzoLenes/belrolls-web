@@ -86,10 +86,18 @@ export function QuickActions({ order, actor, busy, onPay, onAdvance }: Omit<Orde
   );
 }
 
-export function Badges({ order }: { order: OrderSummary }) {
+// R20: abierto (sin pagar o sin entregar) y con la fecha de entrega antes de hoy en Lima.
+export function isLate(order: OrderSummary, now: Date = new Date()): boolean {
+  if (order.voidedAt) return false;
+  const open = order.payment === 'pending' || order.delivery !== 'delivered';
+  return open && order.deliveryDate < limaDay(now);
+}
+
+export function Badges({ order, now }: { order: OrderSummary; now?: Date }) {
   if (order.voidedAt) return <StatusBadge kind="voided" />;
   return (
     <>
+      {isLate(order, now) && <StatusBadge kind="late" />}
       <StatusBadge kind="payment" value={order.payment} />
       <StatusBadge kind="delivery" value={order.delivery} />
     </>
@@ -116,7 +124,15 @@ export function OrderRow({ order, actor, busy, onPay, onAdvance, now }: OrderIte
         <small>{order.deliveryAddress}</small>
         <small>{order.itemsSummary}</small>
       </td>
-      <td className="p-order__day">{shortDay(order.deliveryDate, now)}</td>
+      <td className="p-order__day">
+        {shortDay(order.deliveryDate, now)}
+        {isLate(order, now) && (
+          <>
+            {' '}
+            <StatusBadge kind="late" />
+          </>
+        )}
+      </td>
       <td className="p-num p-order__total">
         {formatMoney(order.total)}
         <DueNote order={order} actor={actor} />

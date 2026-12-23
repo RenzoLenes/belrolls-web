@@ -95,6 +95,7 @@ export const phoneLookupSchema = z.object({ phone: z.string() });
 export const orderFiltersSchema = z.object({
   deliveryFrom: day.optional(),
   deliveryTo: day.optional(),
+  openOrFrom: day.optional(),
   payment: paymentStatusSchema.optional(),
   delivery: deliveryStatusSchema.optional(),
   createdBy: z.string().optional(),

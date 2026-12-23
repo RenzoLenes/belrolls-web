@@ -170,12 +170,12 @@ describe('OrdersScreen', () => {
     await act(async () => vi.advanceTimersByTime(299));
     expect(api.list).not.toHaveBeenCalled();
     await act(async () => vi.advanceTimersByTime(1));
-    expect(api.list).toHaveBeenCalledWith({ deliveryFrom: '2026-12-23', search: 'mar' });
+    expect(api.list).toHaveBeenCalledWith({ openOrFrom: '2026-12-23', search: 'mar' });
   });
 
-  it('R17: ventas abre en «Desde hoy» (deliveryFrom = hoy en Lima); logística en «Todas»', async () => {
-    expect(defaultOrderFilters(sales, NOW)).toEqual({ deliveryFrom: '2026-12-23' });
-    expect(defaultOrderFilters(admin, NOW)).toEqual({ deliveryFrom: '2026-12-23' });
+  it('R17/R20: ventas abre en «Desde hoy» (openOrFrom = hoy en Lima); logística en «Todas»', async () => {
+    expect(defaultOrderFilters(sales, NOW)).toEqual({ openOrFrom: '2026-12-23' });
+    expect(defaultOrderFilters(admin, NOW)).toEqual({ openOrFrom: '2026-12-23' });
     expect(defaultOrderFilters(logistics, NOW)).toEqual({});
 
     const api = ordersApi();
@@ -185,7 +185,7 @@ describe('OrdersScreen', () => {
     expect(days.getByRole('button', { name: 'Todas' })).toHaveAttribute('aria-pressed', 'false');
     // Otro filtro conserva «Desde hoy»; «Todas» quita la fecha.
     fireEvent.click(within(screen.getByRole('group', { name: 'Pago' })).getByRole('button', { name: 'Pendiente' }));
-    expect(api.list).toHaveBeenLastCalledWith({ deliveryFrom: '2026-12-23', payment: 'pending' });
+    expect(api.list).toHaveBeenLastCalledWith({ openOrFrom: '2026-12-23', payment: 'pending' });
     fireEvent.click(days.getByRole('button', { name: 'Todas' }));
     expect(api.list).toHaveBeenLastCalledWith({ payment: 'pending' });
     await flush();
@@ -195,6 +195,19 @@ describe('OrdersScreen', () => {
     expect(
       within(screen.getByRole('group', { name: 'Entrega para' })).getByRole('button', { name: 'Todas' }),
     ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('R20: un pedido abierto con entrega pasada lleva «Atrasado» en la tabla y en la tarjeta', () => {
+    const late = summary({ id: 'late', number: 20, deliveryDate: '2026-12-22' });
+    const closed = summary({ id: 'closed', number: 21, deliveryDate: '2026-12-22', payment: 'paid', delivery: 'delivered', deliveredAt: NOW });
+    const voided = summary({ id: 'voided', number: 22, deliveryDate: '2026-12-22', voidedAt: NOW });
+    const onTime = summary({ id: 'ontime', number: 23, deliveryDate: '2026-12-23' });
+    const { container } = render(<OrdersScreen actor={sales} initial={[late, closed, voided, onTime]} api={ordersApi()} now={NOW} />);
+    const rows = [...container.querySelectorAll('.p-orders__table tbody tr')];
+    const cards = [...container.querySelectorAll('.p-ocard')];
+    const lateIn = (els: Element[]) => els.map((el) => within(el as HTMLElement).queryByText('Atrasado') !== null);
+    expect(lateIn(rows)).toEqual([true, false, false, false]);
+    expect(lateIn(cards)).toEqual([true, false, false, false]);
   });
 
   it('el filtro de vendedor sale para ventas y no para logística', () => {

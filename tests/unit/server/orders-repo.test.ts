@@ -131,6 +131,31 @@ describe('repositorios de clientes y pedidos', () => {
     expect((await listOrders(db, { ...range, deliveryTo: '2027-02-01' })).map((o) => o.id)).toEqual([d.id, b.id]);
   });
 
+  it('R20 openOrFrom: desde la fecha, más los abiertos atrasados; los demás filtros se suman', async () => {
+    const c = await customer('+51900000005', 'Atrasos');
+    const today = '2027-04-10';
+    const yesterday = '2027-04-09';
+    const openPay = await order(c, beto, { deliveryDate: yesterday, deliveryStatus: 'delivered', deliveredAt: new Date('2027-04-09T20:00:00Z') });
+    const openDelivery = await order(c, beto, { deliveryDate: yesterday, paymentStatus: 'paid', deliveryStatus: 'on_the_way' });
+    const closed = await order(c, beto, { deliveryDate: yesterday, paymentStatus: 'paid', deliveryStatus: 'delivered', deliveredAt: new Date('2027-04-09T20:00:00Z') });
+    const voidedOpen = await order(c, beto, { deliveryDate: yesterday });
+    await updateOrder(db, voidedOpen.id, { voidedAt: new Date(), voidReason: 'x', voidedBy: ana.id });
+    const closedToday = await order(c, beto, { deliveryDate: today, paymentStatus: 'paid', deliveryStatus: 'delivered', deliveredAt: new Date('2027-04-10T20:00:00Z') });
+    const future = await order(c, beto, { deliveryDate: '2027-04-12', paymentStatus: 'paid' });
+
+    const ids = (await listOrders(db, { createdBy: beto.id, openOrFrom: today, includeVoided: true })).map((o) => o.id);
+    expect(ids).toContain(openPay.id);
+    expect(ids).toContain(openDelivery.id);
+    expect(ids).not.toContain(closed.id);
+    expect(ids).not.toContain(voidedOpen.id);
+    expect(ids).toContain(closedToday.id);
+    expect(ids).toContain(future.id);
+    // AND con el resto: solo pago pendiente.
+    // (la búsqueda por nombre deja fuera los pedidos de Beto de otras pruebas)
+    const pendingIds = (await listOrders(db, { search: 'Atrasos', openOrFrom: today, payment: 'pending', includeVoided: true })).map((o) => o.id);
+    expect(pendingIds).toEqual([openPay.id]);
+  });
+
   it('logisticsToday: pendientes, entregados hoy en Lima; no ayer ni anulados', async () => {
     const c = await customer('+51900000004', 'Logística');
     const day = '2027-03-10';

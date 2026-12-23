@@ -67,6 +67,11 @@ export interface OrderDetail extends OrderSummary {
 export interface OrderQuery {
   deliveryFrom?: string;
   deliveryTo?: string;
+  /**
+   * R20 («Desde hoy»): entrega desde este día (YYYY-MM-DD, Lima) O pedidos abiertos de antes:
+   * no anulados y con pago pendiente o sin entregar. Se suma (AND) a los demás filtros.
+   */
+  openOrFrom?: string;
   payment?: PaymentStatus;
   delivery?: DeliveryStatus;
   createdBy?: string;
@@ -267,6 +272,17 @@ export async function listOrders(db: Db, f: OrderQuery): Promise<OrderSummary[]>
   const conds: (SQL | undefined)[] = [];
   if (f.deliveryFrom) conds.push(sql`${orders.deliveryDate} >= ${f.deliveryFrom}`);
   if (f.deliveryTo) conds.push(sql`${orders.deliveryDate} <= ${f.deliveryTo}`);
+  if (f.openOrFrom) {
+    conds.push(
+      or(
+        sql`${orders.deliveryDate} >= ${f.openOrFrom}`,
+        and(
+          sql`${orders.voidedAt} is null`,
+          or(eq(orders.paymentStatus, 'pending'), ne(orders.deliveryStatus, 'delivered')),
+        ),
+      ),
+    );
+  }
   if (f.payment) conds.push(eq(orders.paymentStatus, f.payment));
   if (f.delivery) conds.push(eq(orders.deliveryStatus, f.delivery));
   if (f.createdBy) conds.push(eq(orders.createdBy, f.createdBy));

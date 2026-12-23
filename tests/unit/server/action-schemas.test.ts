@@ -116,6 +116,12 @@ describe('otros esquemas', () => {
     expect(deliverySchema.safeParse({ orderId: uuid, status: 'x' }).success).toBe(false);
   });
 
+  it('orderFiltersSchema: openOrFrom (R20) debe ser una fecha real', () => {
+    expect(orderFiltersSchema.safeParse({ openOrFrom: '2026-12-23' }).data).toEqual({ openOrFrom: '2026-12-23' });
+    expect(orderFiltersSchema.safeParse({ openOrFrom: '23/12/2026' }).success).toBe(false);
+    expect(orderFiltersSchema.safeParse({ openOrFrom: '2026-02-30' }).success).toBe(false);
+  });
+
   it('orderFiltersSchema acepta filtros opcionales', () => {
     expect(orderFiltersSchema.safeParse({}).success).toBe(true);
     expect(orderFiltersSchema.safeParse({ deliveryFrom: '2026-12-01', payment: 'paid' }).success).toBe(true);
