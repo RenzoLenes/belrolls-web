@@ -1,6 +1,6 @@
 # Belrolls: despliegue en Coolify y SEO
 
-Fecha: 2026-12-24. Estado: diseño aprobado por partes en conversación; falta la revisión del documento completo.
+Fecha: 2026-12-24. Estado: aprobado el 2026-12-24, también por Cheyenne, la dueña (títulos, datos reales, fotos y descripciones).
 
 ## 1. Objetivo
 
@@ -102,7 +102,7 @@ En `src/data/catalog.ts`: `isSample: false`.
 En `scripts/check-launch.mjs`:
 - **Se mantienen los tres bloqueos:** catálogo de muestra, ajustes de muestra y falta de `site`.
 - **Nueva advertencia, que no bloquea:** avisa si la última temporada termina en menos de 60 días, o si ya terminó. Ejemplo: «La venta termina el 31 de diciembre de 2027: agrega la temporada siguiente en store-settings.ts». La función que calcula la advertencia recibe la fecha de hoy, para poder probarla.
-- **Se quita la lista de «datos por confirmar»** (precios, sabores, fechas, fotos y textos). La dueña confirmó los datos el 2026-12-24.
+- **Se quita la lista de «datos por confirmar»** (precios, sabores, fechas, fotos y textos). La dueña confirmó los datos, las fotos y las descripciones el 2026-12-24.
 - **CI corre `pnpm check:launch`** en `test`. La advertencia de los 60 días sale como `::warning::` en GitHub, y un bloqueo hace fallar la corrida.
 
 ### 4.5 SEO
@@ -125,7 +125,7 @@ En `scripts/check-launch.mjs`:
   - **Todo se arma desde `catalog.ts` y `store-settings.ts`,** así que nunca queda desactualizada.
   - **No se inventa nada:** sin dirección ni horario de atención, porque el negocio no tiene local.
 - **El panel sigue con `noindex, nofollow`,** como hoy.
-- **Título y descripción.** Esta es la propuesta, que la dueña tiene que aprobar antes de ponerla:
+- **Título y descripción**, aprobados por la dueña:
   - Título: «Belrolls · Roles de canela a pedido en Lima».
   - Descripción: «Cinnamon rolls grandes y recién horneados, con delivery en Lima. Arma el tuyo con relleno, cobertura y topping, o elige un sabor de la casa, y pídelo por WhatsApp.»
 - **Velocidad:** se pasa Lighthouse contra producción al final del lanzamiento. Los arreglos que salgan son trabajo aparte.
@@ -223,6 +223,5 @@ Cada paso lo hace el dueño desde la pantalla, o el agente si recibe un sí expl
 ## 9. Pendientes
 
 - **Respaldos.** La recomendación es activar los respaldos programados del Postgres en Coolify hacia un bucket S3 (Cloudflare R2), con retención de 7 días diarios y 4 semanales, y probar una restauración una vez.
-- **Aprobación de título y descripción** por la dueña (sección 4.5).
 - **Arreglos de velocidad** que salgan de Lighthouse.
 - **Llevar los ajustes de la tienda al panel,** para que la dueña cambie fechas sin desplegar.
