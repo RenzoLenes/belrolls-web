@@ -168,7 +168,10 @@ export function PosScreen({ catalog, images, initial, api = posApi, onSaved }: P
   };
 
   const top = useRef<HTMLDivElement>(null);
+  // Desde el primer cambio de paso, cada paso entra con un fundido suave.
+  const stepMoved = useRef(false);
   const goTo = (n: 1 | 2 | 3) => {
+    stepMoved.current = true;
     s.setStep(n);
     // Cada paso empieza arriba (en el celular el anterior pudo quedar muy abajo).
     top.current?.scrollIntoView?.({ block: 'start' });
@@ -269,7 +272,7 @@ export function PosScreen({ catalog, images, initial, api = posApi, onSaved }: P
       </div>
 
       <div className="p-pos">
-        <div className="p-pos__main">
+        <div key={s.step} className={stepMoved.current ? 'p-pos__main p-fade-in' : 'p-pos__main'}>
           {s.step > 1 && (
             <Button variant="ghost" className="p-back" onClick={() => goTo((s.step - 1) as 1 | 2)}>
               <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />

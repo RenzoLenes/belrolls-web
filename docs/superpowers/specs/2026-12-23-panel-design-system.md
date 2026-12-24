@@ -116,12 +116,21 @@ Cada componente tiene estos estados: normal, encima, presionado, enfocado (anill
   - Imita la forma real: tarjetas de producto, filas de tabla, números de reporte y el detalle del pedido.
   - Usa un brillo que pasa de izquierda a derecha en 1.3 s, con `--p-skel` y `--p-skel-shine`.
   - Cada página de `/panel` tiene su esqueleto.
+- **Actualizar lo que ya se ve** (cambiar un filtro de Pedidos o el rango de Reportes): no se borra para dibujar un esqueleto. Si la respuesta tarda más de 150 ms, la vista baja a 45 % de opacidad con un círculo girando encima; al llegar, lo nuevo entra con un fundido. Si llega antes, no se atenúa nada. Lo hace `Refreshing` del kit.
 - **Spinner** (círculo de 18 px dentro de botones y de 34 px suelto) solo donde no cabe un esqueleto: botones que envían, la descarga del Excel o el cambio de una sola etiqueta.
 - **Prohibido:** el texto «Cargando...», los tres puntitos y las pantallas en blanco. Una prueba de Playwright con la red lenta lo verifica.
 - **Movimiento reducido:** con `prefers-reduced-motion`, el brillo y el giro se cambian por un parpadeo suave de opacidad.
 
+## 7.1 Transiciones
+
+- **Nada cambia de golpe.** Lo nuevo entra con un fundido de 0.22 s (opacidad desde 35 % y 4 px hacia arriba).
+- **Pasos del POS y ver ↔ editar un pedido:** cada vista entra con ese fundido. La primera vez que se abre la página, no.
+- **Ventanas:** el fondo se oscurece en 0.18 s y la ventana sube 10 px. En el celular sube desde el borde de abajo.
+- **Cambio de sección** (Chrome, Edge y Safari, con `@view-transition`): el contenido se funde y la barra de arriba y el menú se quedan quietos. Firefox navega como siempre.
+- **Movimiento reducido:** con `prefers-reduced-motion` no hay fundidos ni transición entre secciones.
+
 ## 8. Implementación
 
 - Las variables viven en `src/styles/panel.css`, que solo cargan las páginas de `/panel`.
-- Los componentes de React viven en `src/components/panel/ui/`: `Button`, `Field`, `Tabs`, `ProductTile`, `Chip`, `StatusBadge`, `Dialog`, `Toast`, `Skeleton`, `Spinner` y `StatCard`. Las pantallas solo usan estos componentes y no definen colores propios.
+- Los componentes de React viven en `src/components/panel/ui/`: `Button`, `Field`, `Tabs`, `ProductTile`, `Chip`, `StatusBadge`, `Dialog`, `Toast`, `Skeleton`, `Spinner`, `Refreshing` y `StatCard`. Las pantallas solo usan estos componentes y no definen colores propios.
 - Los textos visibles van en español y los nombres de componentes y archivos en inglés (regla del repo).

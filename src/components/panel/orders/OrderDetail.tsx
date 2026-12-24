@@ -202,7 +202,14 @@ export function OrderDetail({
   const order = useStore(store, (s) => s.order);
   const busy = useStore(store, (s) => s.busy);
   const [voiding, setVoiding] = useState(false);
-  const [mode, setMode] = useState<'view' | 'edit' | 'refreshing'>('view');
+  const [mode, setModeRaw] = useState<'view' | 'edit' | 'refreshing'>('view');
+  // Tras el primer cambio de modo (ver ↔ editar), cada vista entra con un fundido suave.
+  const [moved, setMoved] = useState(false);
+  const setMode = (m: 'view' | 'edit' | 'refreshing') => {
+    setMoved(true);
+    setModeRaw(m);
+  };
+  const fade = moved ? ' p-fade-in' : '';
 
   const clock = now ?? new Date();
   const voided = order.voidedAt !== null;
@@ -218,7 +225,7 @@ export function OrderDetail({
 
   if (mode === 'edit' && catalog) {
     return (
-      <div className="p-detail-edit">
+      <div className={`p-detail-edit${fade}`}>
         <Button variant="ghost" className="p-back" onClick={() => setMode('view')}>
           <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
           Volver al pedido sin guardar
@@ -245,7 +252,7 @@ export function OrderDetail({
   const listTotal = order.items.reduce((n, it) => n + it.qty * it.listUnitPrice, 0);
 
   return (
-    <div className="p-detail">
+    <div className={`p-detail${fade}`}>
       <a className="p-btn p-btn--ghost p-back" href="/panel/pedidos">
         <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
         Pedidos

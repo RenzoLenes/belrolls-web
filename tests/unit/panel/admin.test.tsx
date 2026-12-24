@@ -19,6 +19,7 @@ import { downloadExport } from '../../../src/components/panel/admin/export-downl
 import { ProductsScreen } from '../../../src/components/panel/admin/ProductsScreen';
 import { ReportsScreen } from '../../../src/components/panel/admin/ReportsScreen';
 import { UsersScreen } from '../../../src/components/panel/admin/UsersScreen';
+import { REFRESH_DELAY_MS } from '../../../src/components/panel/ui/Refreshing';
 import type { CatalogApi } from '../../../src/components/panel/stores/catalog-store';
 import type { ReportsApi } from '../../../src/components/panel/stores/reports-store';
 import { toastStore } from '../../../src/components/panel/stores/toast-store';
@@ -57,24 +58,45 @@ function reportsApi(over: Partial<ReportsApi> = {}): ReportsApi {
 const statValue = (label: string) => screen.getByText(label, { selector: '.p-stat small' }).closest('.p-stat');
 
 describe('ReportsScreen', () => {
-  it("al cambiar a 'Este mes' con la API pendiente → 5 skeletons stat visibles; al resolver muestra 'S/ 4,812.00'", async () => {
+  it("al cambiar a 'Este mes' → lo de antes se queda atenuado con un círculo; al resolver entra 'S/ 4,812.00' con fundido", async () => {
     let resolve!: (r: Report) => void;
     const api = reportsApi({ get: vi.fn(() => new Promise<Report>((r) => (resolve = r))) });
     const { container } = render(<ReportsScreen initial={report()} initialRange={TODAY} api={api} now={NOW} />);
-    expect(container.querySelector('[data-skeleton]')).toBeNull();
     expect(statValue('Vendido')).toHaveTextContent('S/ 96.00');
+    expect(container.querySelector('.p-fade-in')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Este mes' }));
 
     expect(api.get).toHaveBeenCalledWith({ from: '2026-12-01', to: '2026-12-31' });
-    expect(container.querySelectorAll('.p-skeleton--stat [data-skeleton-item]')).toHaveLength(5);
-    expect(container.querySelector('.p-skeleton--row')).not.toBeNull();
-    expect(screen.queryByText('S/ 96.00')).toBeNull();
+    // Al instante no se borra ni se atenúa nada: así una respuesta rápida no parpadea.
+    expect(container.querySelector('[data-refreshing]')).toBeNull();
+    expect(statValue('Vendido')).toHaveTextContent('S/ 96.00');
+
+    await act(() => new Promise((r) => setTimeout(r, REFRESH_DELAY_MS + 50)));
+
+    expect(container.querySelector('[data-refreshing]')).not.toBeNull();
+    expect(screen.getByRole('status', { name: 'Actualizando' })).toBeTruthy();
+    expect(statValue('Vendido')).toHaveTextContent('S/ 96.00');
+    expect(container.querySelector('[data-skeleton]')).toBeNull();
 
     await act(async () => resolve(report({ sold: 481200 })));
 
-    expect(container.querySelector('[data-skeleton]')).toBeNull();
+    expect(container.querySelector('[data-refreshing]')).toBeNull();
+    expect(screen.queryByRole('status', { name: 'Actualizando' })).toBeNull();
     expect(statValue('Vendido')).toHaveTextContent('S/ 4,812.00');
+    expect(container.querySelector('.p-refresh__body.p-fade-in')).not.toBeNull();
+  });
+
+  it('si el reporte llega antes de la espera, la vista nunca se atenúa', async () => {
+    const api = reportsApi({ get: vi.fn(async () => report({ sold: 481200 })) });
+    const { container } = render(<ReportsScreen initial={report()} initialRange={TODAY} api={api} now={NOW} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Este mes' }));
+    await flush();
+    expect(statValue('Vendido')).toHaveTextContent('S/ 4,812.00');
+
+    await act(() => new Promise((r) => setTimeout(r, REFRESH_DELAY_MS + 50)));
+    expect(container.querySelector('[data-refreshing]')).toBeNull();
   });
 
   it('muestra los 5 totales, aparte los anulados, y las tablas del reporte', () => {

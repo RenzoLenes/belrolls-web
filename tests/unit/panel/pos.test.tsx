@@ -128,6 +128,14 @@ describe('PosScreen', () => {
     expect(screen.getByRole('button', { name: 'Continuar · S/ 32.00' })).toBeEnabled();
   });
 
+  it('el primer paso aparece sin fundido; al pasar al paso 2 entra con fundido', () => {
+    const { container } = render(<PosScreen catalog={cat} images={{}} />);
+    expect(container.querySelector('.p-pos__main.p-fade-in')).toBeNull();
+    fireEvent.click(tile('Clásico'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar · S/ 16.00' }));
+    expect(container.querySelector('.p-pos__main.p-fade-in')).not.toBeNull();
+  });
+
   it('flujo completo: cliente encontrado, efectivo, registra y limpia', async () => {
     api.findByPhone.mockResolvedValue({
       name: 'Camila Villavicencio', phone: '+51933632662', dni: '45123789', address: 'Av. San Borja Sur 812', note: null, orderCount: 4,

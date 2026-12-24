@@ -3,6 +3,7 @@ export { Chip } from './Chip';
 export { Dialog } from './Dialog';
 export { Field } from './Field';
 export { ProductTile } from './ProductTile';
+export { Refreshing, useDelayedFlag } from './Refreshing';
 export { Select } from './Select';
 export { Skeleton } from './Skeleton';
 export { Spinner } from './Spinner';

@@ -8,7 +8,7 @@ import type { Report } from '../../../server/reports/service';
 import { reportsApi } from '../api';
 import { createReportsStore, type RangePreset, type ReportRange, type ReportsApi } from '../stores/reports-store';
 import { toastStore } from '../stores/toast-store';
-import { Button, Chip, Field, Skeleton, StatCard } from '../ui';
+import { Button, Chip, Field, Refreshing, StatCard } from '../ui';
 
 export interface ReportsScreenProps {
   /** El reporte del rango con que abre la página, armado en el servidor. */
@@ -219,6 +219,7 @@ export function ReportsScreen({ initial, initialRange, api = reportsApi, now: fi
   const range = useStore(store, (s) => s.range);
   const preset = useStore(store, (s) => s.preset);
   const status = useStore(store, (s) => s.status);
+  const version = useStore(store, (s) => s.version);
   const exporting = useStore(store, (s) => s.exporting);
   // Fechas escritas en «Personalizado»; se piden al servidor solo cuando forman un rango válido.
   const [custom, setCustom] = useState<ReportRange | null>(null);
@@ -294,14 +295,9 @@ export function ReportsScreen({ initial, initialRange, api = reportsApi, now: fi
         )}
       </div>
 
-      {status === 'loading' ? (
-        <div className="p-rloading">
-          <Skeleton variant="stat" count={5} />
-          <Skeleton variant="row" count={4} />
-        </div>
-      ) : (
+      <Refreshing busy={status === 'loading'} version={version}>
         <ReportBody report={report} />
-      )}
+      </Refreshing>
     </div>
   );
 }

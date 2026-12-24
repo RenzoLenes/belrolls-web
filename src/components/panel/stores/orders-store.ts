@@ -16,6 +16,8 @@ export interface OrdersState {
   orders: OrderSummary[];
   filters: OrderFilters;
   status: 'idle' | 'loading';
+  /** Sube cada vez que llega una lista nueva (la vista lo usa para el fundido). */
+  version: number;
   pending: Set<string>;
   markPaid: (id: string) => Promise<void>;
   advanceDelivery: (id: string) => Promise<void>;
@@ -62,6 +64,7 @@ export function createOrdersStore(api: OrdersApi, initial: OrderSummary[], onErr
       orders: initial,
       filters: {},
       status: 'idle',
+      version: 0,
       pending: new Set<string>(),
 
       markPaid: (id) => optimistic(id, { payment: 'paid' }, () => api.setPayment(id, 'paid')),
@@ -82,7 +85,7 @@ export function createOrdersStore(api: OrdersApi, initial: OrderSummary[], onErr
         try {
           const orders = await api.list(f);
           if (req !== listSeq) return;
-          set({ orders, status: 'idle' });
+          set((s) => ({ orders, status: 'idle', version: s.version + 1 }));
         } catch (e) {
           if (req !== listSeq) return;
           set({ status: 'idle' });

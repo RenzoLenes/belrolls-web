@@ -2199,8 +2199,7 @@
 .panel .p-rrange__dates .p-field {
   width: 260px;
 }
-.panel .p-rstats,
-.panel .p-reports .p-skeleton--stat {
+.panel .p-rstats {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
@@ -2229,11 +2228,6 @@
   break-inside: avoid;
   margin-bottom: 16px;
 }
-.panel .p-rloading {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
 .panel .p-rday {
   display: inline-block;
 }
@@ -2254,8 +2248,7 @@
 }
 
 @media (max-width: 1180px) {
-  .panel .p-rstats,
-  .panel .p-reports .p-skeleton--stat {
+  .panel .p-rstats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
@@ -2267,8 +2260,7 @@
 
 @media (max-width: 760px) {
   /* Los números de reporte van en 2 columnas (design system §5). */
-  .panel .p-rstats,
-  .panel .p-reports .p-skeleton--stat {
+  .panel .p-rstats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .panel .p-rstats .p-stat strong {
@@ -2357,5 +2349,123 @@
   .panel .p-switch__track,
   .panel .p-switch__thumb {
     transition: none;
+  }
+}
+
+/* ---------- Transiciones suaves ----------
+   Ninguna vista cambia de golpe: lo nuevo entra con un fundido corto, una vista que se
+   actualiza queda atenuada (sin borrarse) y al pasar de una sección a otra el contenido se
+   funde mientras la barra y el menú se quedan quietos. */
+@keyframes p-fade-in {
+  from {
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+}
+.panel .p-fade-in {
+  animation: p-fade-in 0.22s ease-out;
+}
+
+/* Vista que se vuelve a pedir: queda lo de antes, atenuado, con un círculo encima. */
+.panel .p-refresh {
+  position: relative;
+}
+.panel .p-refresh__body {
+  transition: opacity 0.2s ease;
+}
+.panel .p-refresh[data-refreshing] > .p-refresh__body {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.panel .p-refresh__spin {
+  position: absolute;
+  top: 48px;
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--p-surface);
+  box-shadow: var(--p-shadow);
+  color: var(--p-primary);
+  animation: p-fade-in 0.18s ease-out;
+}
+
+/* Ventanas: el fondo se oscurece de a poco y la ventana sube un poco al aparecer. */
+@keyframes p-overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes p-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+.panel .p-overlay {
+  animation: p-overlay-in 0.18s ease-out;
+}
+.panel .p-dialog {
+  animation: p-dialog-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (max-width: 760px) {
+  @keyframes p-sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  .panel .p-dialog {
+    animation: p-sheet-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+/* Cambio de sección (Chrome, Edge y Safari): fundido del contenido; la barra y el menú
+   tienen nombre propio para que no parpadeen. Firefox navega como siempre. */
+@view-transition {
+  navigation: auto;
+}
+.panel .p-topbar {
+  view-transition-name: p-topbar;
+}
+.panel .p-side {
+  view-transition-name: p-side;
+}
+::view-transition-old(root) {
+  animation: p-page-out 0.16s ease-in both;
+}
+::view-transition-new(root) {
+  animation: p-page-in 0.24s ease-out both;
+}
+::view-transition-group(p-topbar),
+::view-transition-group(p-side) {
+  animation-duration: 0.2s;
+}
+@keyframes p-page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes p-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel .p-fade-in,
+  .panel .p-refresh__spin,
+  .panel .p-overlay,
+  .panel .p-dialog {
+    animation: none;
+  }
+  .panel .p-refresh__body {
+    transition: none;
+  }
+  @view-transition {
+    navigation: none;
   }
 }

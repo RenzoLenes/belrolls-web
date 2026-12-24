@@ -15,6 +15,7 @@ import { VoidDialog } from '../../../src/components/panel/orders/VoidDialog';
 import type { OrderDetailApi } from '../../../src/components/panel/stores/order-detail-store';
 import type { OrdersApi } from '../../../src/components/panel/stores/orders-store';
 import { toastStore } from '../../../src/components/panel/stores/toast-store';
+import { REFRESH_DELAY_MS } from '../../../src/components/panel/ui/Refreshing';
 
 const sales: Actor = { id: 'u-sales', name: 'Andrea Ventas', role: 'sales' };
 const logistics: Actor = { id: 'u-log', name: 'Luis Reparto', role: 'logistics' };
@@ -125,18 +126,40 @@ function rowHarness(order: OrderSummary, actor: Actor) {
 }
 
 describe('OrdersScreen', () => {
-  it("con status 'loading' → hay [data-skeleton] y no hay filas", async () => {
+  it("con status 'loading' → las filas de antes se quedan atenuadas con un círculo, sin esqueleto", async () => {
     const api = ordersApi({ list: vi.fn(() => never<OrderSummary[]>()) });
     const { container } = render(<OrdersScreen actor={sales} initial={[summary()]} api={api} />);
-    expect(container.querySelector('[data-skeleton]')).toBeNull();
     expect(screen.getAllByText('María Pérez').length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('button', { name: 'Hoy' }));
     await flush();
+    expect(container.querySelector('[data-refreshing]')).toBeNull();
 
-    expect(container.querySelector('[data-skeleton]')).not.toBeNull();
-    expect(screen.queryByText('María Pérez')).toBeNull();
-    expect(container.querySelector('tbody tr')).toBeNull();
+    await act(() => new Promise((r) => setTimeout(r, REFRESH_DELAY_MS + 50)));
+
+    expect(container.querySelector('[data-refreshing]')).not.toBeNull();
+    expect(screen.getByRole('status', { name: 'Actualizando' })).toBeTruthy();
+    expect(container.querySelector('[data-skeleton]')).toBeNull();
+    expect(container.querySelector('tbody tr')).not.toBeNull();
+  });
+
+  it('al llegar la lista nueva, se quita la atenuación y entra con fundido; una respuesta vieja no la pisa', async () => {
+    const resolvers: Array<(o: OrderSummary[]) => void> = [];
+    const api = ordersApi({ list: vi.fn(() => new Promise<OrderSummary[]>((r) => resolvers.push(r))) });
+    const { container } = render(<OrdersScreen actor={sales} initial={[summary()]} api={api} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hoy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mañana' }));
+    await flush();
+    expect(resolvers).toHaveLength(2);
+
+    await act(async () => resolvers[1]([summary({ customerName: 'Rosa Nueva' })]));
+    await act(async () => resolvers[0]([summary({ customerName: 'Vieja Respuesta' })]));
+
+    expect(container.querySelector('[data-refreshing]')).toBeNull();
+    expect(screen.getAllByText('Rosa Nueva').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Vieja Respuesta')).toBeNull();
+    expect(container.querySelector('.p-refresh__body.p-fade-in')).not.toBeNull();
   });
 
   it('pago pendiente + ventas → «Marcar pagado»; al tocarlo la etiqueta cambia a «Pagado» antes de resolver la promesa', async () => {

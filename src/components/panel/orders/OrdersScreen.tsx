@@ -8,7 +8,7 @@ import type { OrderSummary } from '../../../server/orders/repo';
 import { ordersApi } from '../api';
 import { createOrdersStore, type OrderFilters, type OrdersApi } from '../stores/orders-store';
 import { toastStore } from '../stores/toast-store';
-import { Chip, Field, Skeleton } from '../ui';
+import { Chip, Field, Refreshing } from '../ui';
 import { OrderCard } from './OrderCard';
 import { OrderRow } from './OrderRow';
 
@@ -128,6 +128,7 @@ export function OrdersScreen({ actor, initial, api = ordersApi, now: fixedNow }:
   );
   const orders = useStore(store, (s) => s.orders);
   const status = useStore(store, (s) => s.status);
+  const version = useStore(store, (s) => s.version);
   const pending = useStore(store, (s) => s.pending);
   const [filters, setFilters] = useState<UiFilters>(() => defaults(actor));
   // En el celular, pago, entrega y vendedor van plegados para que la lista se vea de entrada.
@@ -231,52 +232,52 @@ export function OrdersScreen({ actor, initial, api = ordersApi, now: fixedNow }:
         )}
       </div>
 
-      {status === 'loading' ? (
-        <Skeleton variant="row" count={5} />
-      ) : count === 0 ? (
-        <div className="p-card p-orders__empty">
-          <p className="p-empty">
-            {filtered
-              ? 'No hay pedidos con estos filtros.'
-              : filters.day === 'from_today'
-                ? 'No hay pedidos para entregar desde hoy.'
-                : 'Todavía no hay pedidos.'}
-          </p>
-        </div>
-      ) : (
-        <>
-          <p className="p-orders__count" aria-live="polite">
-            {count === 1 ? '1 pedido' : `${count} pedidos`}
-          </p>
-          <div className="p-card p-orders__table">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">#</th>
-                  <th scope="col">Cliente</th>
-                  <th scope="col">Fecha</th>
-                  <th scope="col">Total</th>
-                  <th scope="col">Pago</th>
-                  <th scope="col">Entrega</th>
-                  <th scope="col">
-                    <span className="p-sr">Acciones</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.map((o) => (
-                  <OrderRow key={o.id} {...item(o)} />
-                ))}
-              </tbody>
-            </table>
+      <Refreshing busy={status === 'loading'} version={version}>
+        {count === 0 ? (
+          <div className="p-card p-orders__empty">
+            <p className="p-empty">
+              {filtered
+                ? 'No hay pedidos con estos filtros.'
+                : filters.day === 'from_today'
+                  ? 'No hay pedidos para entregar desde hoy.'
+                  : 'Todavía no hay pedidos.'}
+            </p>
           </div>
-          <div className="p-ocards">
-            {orders.map((o) => (
-              <OrderCard key={o.id} {...item(o)} />
-            ))}
-          </div>
-        </>
-      )}
+        ) : (
+          <>
+            <p className="p-orders__count" aria-live="polite">
+              {count === 1 ? '1 pedido' : `${count} pedidos`}
+            </p>
+            <div className="p-card p-orders__table">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Cliente</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Pago</th>
+                    <th scope="col">Entrega</th>
+                    <th scope="col">
+                      <span className="p-sr">Acciones</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.map((o) => (
+                    <OrderRow key={o.id} {...item(o)} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="p-ocards">
+              {orders.map((o) => (
+                <OrderCard key={o.id} {...item(o)} />
+              ))}
+            </div>
+          </>
+        )}
+      </Refreshing>
     </div>
   );
 }

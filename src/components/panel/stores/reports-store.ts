@@ -19,6 +19,8 @@ export interface ReportsState {
   range: ReportRange;
   preset: RangePreset;
   status: 'idle' | 'loading';
+  /** Sube cada vez que llega un reporte nuevo (la vista lo usa para el fundido). */
+  version: number;
   exporting: boolean;
   setRange: (preset: RangePreset, range: ReportRange) => Promise<void>;
   exportExcel: () => Promise<void>;
@@ -37,6 +39,7 @@ export function createReportsStore(
     range: initial.range,
     preset: initial.preset,
     status: 'idle',
+    version: 0,
     exporting: false,
 
     setRange: async (preset, range) => {
@@ -46,7 +49,7 @@ export function createReportsStore(
       try {
         const report = await api.get(range);
         if (req !== seq) return;
-        set({ report, status: 'idle' });
+        set((s) => ({ report, status: 'idle', version: s.version + 1 }));
       } catch (e) {
         if (req !== seq) return;
         set({ ...prev, status: 'idle' });
