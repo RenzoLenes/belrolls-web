@@ -94,3 +94,19 @@ test('con datos reales no hay aviso «Precios de muestra»', async ({ page }) =>
   await expect(page.locator('h1')).toBeVisible();
   await expect(page.getByText('Precios de muestra')).toHaveCount(0);
 });
+
+test('la portada declara su dirección oficial', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://belrolls.com/');
+});
+
+test('robots.txt cierra el panel y el sitemap lista solo la web pública', async ({ request }) => {
+  const robots = await request.get('/robots.txt');
+  expect(robots.ok()).toBe(true);
+  expect(await robots.text()).toContain('Disallow: /panel');
+
+  expect((await request.get('/sitemap-index.xml')).ok()).toBe(true);
+  const sitemap = await (await request.get('/sitemap-0.xml')).text();
+  expect(sitemap).toContain('<loc>https://belrolls.com/</loc>');
+  expect(sitemap).not.toContain('/panel');
+});

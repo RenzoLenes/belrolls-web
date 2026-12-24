@@ -1,13 +1,16 @@
 ---
 import '../styles/global.css';
+import { canonicalUrl } from '../lib/seo';
 
 interface Props {
   title: string;
   description: string;
 }
 const { title, description } = Astro.props;
-// Al compartir el enlace. Sin dominio configurado (site en astro.config) queda relativa.
-const ogImage = Astro.site ? new URL('/og.jpg', Astro.site).href : '/og.jpg';
+// `site` está en astro.config.mjs: las direcciones salen completas y sin www.
+const site = Astro.site!;
+const ogImage = new URL('/og.jpg', site).href;
+const canonical = canonicalUrl(site, Astro.url.pathname);
 ---
 
 <!doctype html>
@@ -19,6 +22,7 @@ const ogImage = Astro.site ? new URL('/og.jpg', Astro.site).href : '/og.jpg';
     <meta name="theme-color" content="#7B011A" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>{title}</title>
+    <link rel="canonical" href={canonical} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_PE" />
     <meta property="og:site_name" content="Belrolls" />
