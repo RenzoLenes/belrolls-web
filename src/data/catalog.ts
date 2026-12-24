@@ -77,10 +77,10 @@ const arandano = (n: number, x: number, y: number, s: number, r: number) => piec
 const durazno = (n: number, x: number, y: number, s: number, r: number) => piece('durazno', n, x, y, s, r);
 const colores = (n: number, x: number, y: number, s: number, r: number) => piece('chispas-colores', n, x, y, s, r);
 
-// Opciones reales de «Arma tu rol» (la carta de ella). Las descripciones de los sabores aún están por confirmar.
+// Opciones reales de «Arma tu rol» (la carta de ella), con las descripciones confirmadas el 2026-12-24.
 // Los «Exclusivos» suman S/ 2.50; los toppings van incluidos, uno por rol.
 export const catalog: Catalog = {
-  isSample: true,
+  isSample: false,
   baseRollPrice: 1600,
   maxToppings: 1,
   fillings: [

@@ -89,9 +89,8 @@ test('la primera carga de la portada pesa menos de 1,5 MB', async ({ page }, tes
   expect(total).toBeLessThan(1.5 * 1024 * 1024);
 });
 
-test('con datos de muestra se avisa «Precios de muestra» una sola vez', async ({ page }) => {
+test('con datos reales no hay aviso «Precios de muestra»', async ({ page }) => {
   await page.goto('/');
-  const notice = page.getByText('Precios de muestra');
-  await expect(notice).toHaveCount(1);
-  await expect(notice).toBeVisible();
+  await expect(page.locator('h1')).toBeVisible();
+  await expect(page.getByText('Precios de muestra')).toHaveCount(0);
 });

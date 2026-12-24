@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { withStoreData } from './store-data';
 
 // Recorridos completos de punta a punta. Reloj fijo en Lima; ninguna prueba abre WhatsApp:
 // cualquier pedido a wa.me se corta y solo se lee el enlace.
@@ -14,6 +15,7 @@ test.beforeEach(async ({ page, context }) => {
     return route.abort();
   });
   await page.clock.setFixedTime(LIMA_SUNDAY);
+  await withStoreData(page);
 });
 
 test.afterEach(() => {
