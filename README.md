@@ -152,8 +152,8 @@ completo está en `docs/superpowers/specs/2026-12-24-coolify-deploy-design.md`.
 3. `deploy`: llama al webhook de Coolify, que baja la imagen y la arranca. Al arrancar, la app
    aplica sola las migraciones de la base.
 
-En un PR solo corren las pruebas y se construye la imagen, sin subirla ni desplegar. Si algo
-falla, no se publica nada y sigue la versión anterior. La versión nueva tarda unos 7 minutos.
+En un PR solo corren las pruebas: la imagen no se construye, para ahorrar minutos de GitHub. Si
+algo falla en `main` (pruebas, imagen o aviso), no se publica nada y sigue la versión anterior. La versión nueva tarda unos 7 minutos.
 
 ### Configuración (una sola vez)
 
@@ -299,8 +299,8 @@ Ojo: `pnpm test:e2e` necesita un `DATABASE_URL` de una base `*_test`; no lo corr
 terminal donde exportaste `DATABASE_URL` apuntando a `belrolls` (abre otra o haz `unset DATABASE_URL`).
 
 En GitHub Actions (`.github/workflows/ci.yml`) cada PR y cada push a `main` corren
-`pnpm check:launch`, `pnpm check`, `pnpm test`, `pnpm test:e2e` y construyen la imagen; en `main`,
-además, la suben y despliegan (ver [Despliegue](#despliegue)).
+`pnpm check:launch`, `pnpm check`, `pnpm test` y `pnpm test:e2e`; en `main`, además, construyen y
+suben la imagen y despliegan (ver [Despliegue](#despliegue)).
 
 ## Para quien programa
 
