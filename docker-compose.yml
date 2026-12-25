@@ -1,4 +1,5 @@
-# Producción: Postgres sin puerto publicado; la app solo escucha en loopback.
+# Solo para probar la imagen en local: producción corre en Coolify (ver Despliegue en el README).
+# Postgres sin puerto publicado; la app solo escucha en loopback.
 services:
   db:
     image: postgres:18-alpine
