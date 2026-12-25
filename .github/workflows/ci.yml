@@ -49,6 +49,10 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # Falla con datos de muestra o sin dominio; avisa cuando la venta está por terminar.
+      - name: Control de salida
+        run: pnpm check:launch
+
       - name: Tipos
         run: pnpm check
 
