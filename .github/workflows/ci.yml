@@ -133,5 +133,6 @@ jobs:
             echo "::error::Faltan los secretos de Coolify: revisa la sección Despliegue del README."
             exit 1
           fi
-          curl --fail-with-body --silent --show-error --max-time 60 \
+          # Las versiones recientes de Coolify solo aceptan POST en /api/v1/deploy (el GET responde 405).
+          curl --fail-with-body --silent --show-error --max-time 60 -X POST \
             -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK_URL"
