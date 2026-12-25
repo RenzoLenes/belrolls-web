@@ -167,7 +167,9 @@ descargue la imagen. No se guarda en el repositorio.
 
 **Servidor y Coolify:**
 
-1. En el servidor: `docker login ghcr.io` con tu usuario de GitHub y ese token de solo lectura.
+1. En el servidor, **con el mismo usuario con el que Coolify entra por SSH** (root, si no lo
+   cambiaste): `docker login ghcr.io` con tu usuario de GitHub y ese token de solo lectura. Si
+   inicias sesión con otro usuario, Coolify descarga sin credenciales y GHCR responde «denied».
 2. Un recurso **Postgres** en Coolify, sin puerto público.
 3. Una app desde **Docker Image**: `ghcr.io/renzolenes/belrolls-web:latest`, puerto `4321`.
 4. Variables de la app:
@@ -176,9 +178,16 @@ descargue la imagen. No se guarda en el repositorio.
    - `BETTER_AUTH_URL=https://belrolls.com`.
 5. Dominios `https://belrolls.com` y `https://www.belrolls.com`, con redirección a la dirección
    sin `www`. El certificado HTTPS lo saca Coolify (Let's Encrypt).
-6. **Salud:** la imagen trae su propio `HEALTHCHECK` (pide `/api/health` con `node`, porque no
-   trae `curl` ni `wget`). Comprueba que Coolify muestre la app como sana; si su revisión propia
-   está activa, la pediría con `curl` dentro del contenedor y fallaría.
+6. **Salud (obligatorio):** en la app, *Healthcheck* → activarlo, tipo **comando** (`cmd`), con
+   `node scripts/healthcheck.mjs`. Sin esto, Coolify da por buena cualquier versión nueva apenas
+   arranca y apaga la anterior aunque la nueva esté rota: con una app de tipo Docker Image no lee
+   el `HEALTHCHECK` de la imagen. El tipo comando existe desde las versiones de Coolify de fines de
+   2025; si no aparece, actualiza Coolify. No uses el tipo HTTP: pide `curl` o `wget`, y la imagen
+   no los trae.
+
+   El comando pide `/api/health`, que solo confirma que la app responde y no toca la base: si la
+   base se cae, la carta sigue en línea y solo falla el panel. Para revisar la base, abre
+   `https://belrolls.com/api/health/db` (responde `ok` o `error`).
 
 **IP real del cliente.** El límite de intentos de login usa `X-Real-IP`, que Traefik (el proxy de
 Coolify) sobrescribe siempre con la IP real. Con la nube gris de Cloudflare no hay que cambiar
@@ -202,8 +211,13 @@ solo IP de Cloudflare en el servidor y cambiar SSL a «Full (strict)». Es un ca
    node_modules/.bin/tsx scripts/panel-create-admin.ts --email ana@belrolls.com --name "Ana"
    ```
 
-4. Revisar: `https://belrolls.com` abre y `www` redirige; `/panel` pide login y entra;
-   `https://belrolls.com/api/health` responde `ok`; Lighthouse en modo celular.
+4. Revisar:
+   - `https://belrolls.com` abre y `www` redirige;
+   - `/panel` pide login y entra;
+   - `/api/health` y `/api/health/db` responden `ok`, y Coolify muestra la app como sana;
+   - el límite de login no se puede engañar: Traefik no debe tener `forwardedHeaders.insecure`
+     (en Coolify, *Servers → Proxy*), porque si no aceptaría un `X-Real-IP` falso del navegador;
+   - Lighthouse en modo celular.
 5. Search Console (ver [SEO fuera del código](#seo-fuera-del-código)).
 
 ### Volver a una versión anterior

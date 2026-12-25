@@ -117,3 +117,12 @@ test('la portada trae la ficha de panadería y el título para buscadores', asyn
   const json = await page.locator('script[type="application/ld+json"]').textContent();
   expect(JSON.parse(json ?? '')['@type']).toBe('Bakery');
 });
+
+test('los chequeos de salud responden sin sesión', async ({ request }) => {
+  for (const path of ['/api/health', '/api/health/db']) {
+    const res = await request.get(path);
+    expect(res.status()).toBe(200);
+    expect(await res.text()).toBe('ok');
+    expect(res.headers()['cache-control']).toBe('no-store');
+  }
+});

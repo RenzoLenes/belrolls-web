@@ -10,7 +10,8 @@ on:
 permissions:
   contents: read
 
-# En un PR, un push nuevo cancela la corrida anterior; en main nunca se corta nada a medias.
+# En un PR, un push nuevo cancela la corrida anterior. En main no se corta una corrida en curso;
+# si llegan varios pushes seguidos, GitHub salta los que esperan y despliega el último.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

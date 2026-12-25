@@ -55,7 +55,7 @@ De paso, dejar la web lista para que Google la encuentre y la muestre bien.
 
 **Concurrencia:**
 - En los PR, un push nuevo cancela la corrida anterior, como hoy.
-- En `main` no se cancela nada a medias.
+- En `main` no se corta una corrida en curso. Si llegan varios pushes seguidos, GitHub salta los que esperan y despliega el último.
 - `deploy` usa su propio grupo `deploy-production`, sin cancelar el que esté en curso, para que dos despliegues no se pisen.
 
 **Acciones de terceros** (`docker/login-action`, `docker/setup-buildx-action`, `docker/build-push-action`, `docker/metadata-action`): fijadas a un SHA de commit, no a una etiqueta, porque tocan la llave de GHCR.
@@ -68,16 +68,17 @@ El comentario de cabecera del workflow cambia: ya no dice «Sin despliegue».
 
 En `Dockerfile`:
 - **`LABEL org.opencontainers.image.source="https://github.com/RenzoLenes/belrolls-web"`.** Así GHCR une el paquete al repositorio y hereda sus permisos.
-- **`HEALTHCHECK` con `node`,** porque la imagen no trae `curl` ni `wget`. Pide `http://127.0.0.1:4321/api/health` y sale con 0 si responde 200. Valores: intervalo de 30 s, espera de 5 s, 30 s de gracia al arrancar y 3 reintentos.
+- **`HEALTHCHECK` con `node scripts/healthcheck.mjs`,** porque la imagen no trae `curl` ni `wget`. El script pide `http://127.0.0.1:4321/api/health` y sale con 0 si responde 200 en menos de 4 s. Valores: intervalo de 30 s, espera de 5 s, 30 s de gracia al arrancar y 3 reintentos. Coolify no lee este `HEALTHCHECK` en apps de tipo Docker Image: allá se activa su revisión propia, tipo comando, con el mismo script (sección 5.2).
 - Lo demás no cambia: `scripts/start.mjs` ya corre las migraciones antes de arrancar.
 
 `docker-compose.yml` se queda solo para probar la imagen en local. Producción no lo usa.
 
-### 4.2 `/api/health`
+### 4.2 `/api/health` y `/api/health/db`
 
-Nuevo `src/pages/api/health.ts`, con `prerender = false`.
-- **`GET`** corre `select 1` contra la base, con un límite de 2 segundos.
-- **Respuestas:** 200 con el cuerpo `ok`, o 503 con el cuerpo `error`. Sin detalles del error ni otros datos.
+Dos rutas nuevas en `src/pages/api/health/`, con `prerender = false`. Decisión del dueño (2026-12-24): el chequeo de Coolify no depende de la base, para que una caída de la base no tumbe la carta.
+- **`GET /api/health`** solo confirma que la app responde: 200 `ok`, sin tocar la base. Es el que usan Docker y Coolify. Un despliegue nuevo sigue protegido: `scripts/start.mjs` migra la base antes de escuchar, así que sin base la app nunca responde.
+- **`GET /api/health/db`** corre además `select 1`, con un límite de 2 segundos: 200 `ok` o 503 `error`. Sirve para revisar la base a mano o con un monitor.
+- **Sin detalles** del error ni otros datos.
 - **Cabecera** `cache-control: no-store`.
 - **Sin sesión.** La ruta no está bajo `/panel` ni `/api/panel`, así que el middleware la deja pasar sin buscar actor.
 
@@ -149,7 +150,7 @@ Cada paso lo hace el dueño desde la pantalla, o el agente si recibe un sí expl
 
 ### 5.2 Servidor y Coolify
 
-1. **En el servidor, una vez:** `docker login ghcr.io` con ese token de solo lectura.
+1. **En el servidor, una vez:** `docker login ghcr.io` con ese token de solo lectura, con el mismo usuario con el que Coolify entra por SSH.
 2. **Recurso Postgres en Coolify,** sin puerto público.
 3. **App desde la imagen** `ghcr.io/renzolenes/belrolls-web:latest`, en el puerto 4321.
 4. **Variables:**
@@ -157,7 +158,7 @@ Cada paso lo hace el dueño desde la pantalla, o el agente si recibe un sí expl
    - `BETTER_AUTH_SECRET`: se genera en ese momento con `openssl rand -base64 32`;
    - `BETTER_AUTH_URL=https://belrolls.com`.
 5. **Dominios** `https://belrolls.com` y `https://www.belrolls.com`, con redirección a la dirección sin `www`. El certificado lo saca Traefik con Let's Encrypt.
-6. **Salud.** Hay que comprobar al configurar que Coolify use el `HEALTHCHECK` de la imagen. Si la revisión propia de Coolify estuviera activa, pediría `curl` o `wget` dentro del contenedor, y la imagen no los trae.
+6. **Salud.** Activar la revisión de Coolify, tipo comando, con `node scripts/healthcheck.mjs`. Sin ella, Coolify da por buena la versión nueva apenas arranca. El tipo HTTP no sirve, porque pide `curl` o `wget` y la imagen no los trae.
 
 ### 5.3 Cloudflare (nube gris)
 
@@ -175,7 +176,8 @@ Cada paso lo hace el dueño desde la pantalla, o el agente si recibe un sí expl
 4. **Revisión:**
    - la web abre en `https://belrolls.com` y `www` redirige;
    - el panel pide login y entra;
-   - `/api/health` responde `ok`;
+   - `/api/health` y `/api/health/db` responden `ok`;
+   - Traefik no tiene `forwardedHeaders.insecure`, para que nadie falsee `X-Real-IP`;
    - Lighthouse en celular.
 5. **Search Console:** verificar el dominio y enviar el sitemap.
 
@@ -187,7 +189,7 @@ Cada paso lo hace el dueño desde la pantalla, o el agente si recibe un sí expl
   - El `GITHUB_TOKEN` escribe paquetes solo en el trabajo `image`.
   - El servidor tiene un token de solo lectura.
   - La llave de Coolify solo despliega.
-- **`/api/health` no expone datos.** Solo dice `ok` o `error`.
+- **`/api/health` y `/api/health/db` no exponen datos.** Solo dicen `ok` o `error`.
 - **Proxy de Cloudflare.** Si algún día se activa la nube naranja, hay que hacer tres cosas: poner `AUTH_IP_HEADER=cf-connecting-ip`, limitar el servidor a las IP de Cloudflare y cambiar SSL a «Full (strict)». Es un cambio aparte, con su propia aprobación.
 
 ## 7. Errores y recuperación
@@ -197,13 +199,15 @@ Cada paso lo hace el dueño desde la pantalla, o el agente si recibe un sí expl
 | Fallan las pruebas | No se construye ni se publica nada. |
 | Falla la construcción de la imagen | No se publica; producción sigue con la imagen anterior. |
 | Falla el webhook (Coolify caído, llave mala) | El trabajo `deploy` falla en rojo; la imagen ya está en GHCR y se puede desplegar a mano desde Coolify. |
-| La imagen nueva no arranca o la base no responde | El `HEALTHCHECK` no pasa y Coolify no reemplaza el contenedor sano. |
+| La imagen nueva no arranca o no logra migrar la base | La revisión de Coolify no pasa y no reemplaza el contenedor sano. |
+| La base se cae con la app ya en línea | La carta sigue en línea; el panel falla y `/api/health/db` responde `error`. |
 | Una versión publicada tiene un error | En Coolify se cambia la etiqueta a un `sha-…` anterior y se vuelve a desplegar. Las migraciones de Drizzle solo agregan; si una versión cambiara la base de forma incompatible, eso se avisa en su PR. |
 | La temporada está por terminar | `check:launch` avisa en cada corrida de CI desde 60 días antes. |
 
 ## 8. Pruebas
 
-- **`/api/health`:** responde 200 `ok` con la base arriba y 503 `error` cuando la consulta falla, con la base simulada como en las demás pruebas del servidor. No pide sesión.
+- **`/api/health`:** responde 200 `ok` sin tocar la base. **`/api/health/db`:** 200 `ok` con la base arriba, y 503 `error` si la consulta falla o no contesta en el límite. Ninguna pide sesión.
+- **`scripts/healthcheck.mjs`:** sale con 0 si `/api/health` responde 200, y con 1 si responde 503 o no hay nadie escuchando.
 - **`check:launch`:**
   - sin bloqueos con los datos reales y `site`;
   - advierte a los 59 días del fin de temporada y no a los 61;

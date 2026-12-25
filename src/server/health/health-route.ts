@@ -1,9 +1,17 @@
 import { sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
 
-// Chequeo de salud para Docker y Coolify: la app responde y la base contesta a tiempo.
-// Nunca devuelve detalles del error ni otros datos.
-export async function handleHealth({
+// Chequeos de salud. Nunca devuelven detalles del error ni otros datos.
+
+// /api/health: la app responde. Es el que usan Docker y Coolify, y no toca la base a propósito:
+// si la base se cae, la web pública (prerenderizada) sigue en línea y solo falla el panel. Un
+// despliegue nuevo igual queda protegido: si al arrancar no logra migrar la base, nunca escucha.
+export function handleLiveness(): Response {
+  return healthResponse(200, 'ok');
+}
+
+// /api/health/db: además, la base contesta a tiempo. Para revisarla a mano o con un monitor.
+export async function handleDbHealth({
   db,
   timeoutMs = 2000,
 }: {

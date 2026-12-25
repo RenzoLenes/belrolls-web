@@ -20,8 +20,7 @@ USER node
 EXPOSE 4321
 # GHCR une el paquete a este repositorio y hereda sus permisos.
 LABEL org.opencontainers.image.source="https://github.com/RenzoLenes/belrolls-web"
-# La imagen no trae curl ni wget: el chequeo usa node. Docker y Coolify esperan «healthy»
-# antes de cambiar el contenedor viejo por el nuevo.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:4321/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+# La imagen no trae curl ni wget: el chequeo usa node. Coolify no lee este HEALTHCHECK en apps
+# de tipo Docker Image: allá se activa su revisión propia con el mismo comando (ver el README).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD ["node", "scripts/healthcheck.mjs"]
 CMD ["node","scripts/start.mjs"]
