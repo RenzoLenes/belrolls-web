@@ -1,5 +1,5 @@
-# Pruebas de cada PR y de cada push a main. Sin despliegue: el paso al servidor es aparte
-# y lleva la aprobación del dueño.
+# Pruebas en cada PR; en main, además, imagen en GHCR y despliegue en Coolify.
+# Un PR solo construye la imagen para probar el Dockerfile: no la sube ni despliega.
 name: CI
 
 on:
@@ -10,9 +10,10 @@ on:
 permissions:
   contents: read
 
+# En un PR, un push nuevo cancela la corrida anterior; en main nunca se corta nada a medias.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -72,9 +73,64 @@ jobs:
           retention-days: 7
 
   image:
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Solo este trabajo puede escribir en GHCR.
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
-      - name: Construir la imagen
-        run: docker build .
+
+      # Las acciones de Docker van fijadas a un commit: tocan la llave de GHCR.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Etiquetas de la imagen
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/renzolenes/belrolls-web
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-
+
+      - name: Iniciar sesión en GHCR
+        if: github.event_name == 'push'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir la imagen (y subirla en main)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Un despliegue a la vez, y el que está en curso nunca se cancela.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Avisar a Coolify
+        env:
+          COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          if [ -z "$COOLIFY_WEBHOOK_URL" ] || [ -z "$COOLIFY_TOKEN" ]; then
+            echo "::error::Faltan los secretos de Coolify: revisa la sección Despliegue del README."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK_URL"
