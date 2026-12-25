@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { launchBlockers } from '../../scripts/check-launch.mjs';
+import { launchBlockers, seasonWarning } from '../../scripts/check-launch.mjs';
 
 // El proyecto no trae @types/node: los módulos de Node se usan con un tipo mínimo.
 type ExecFileSync = (file: string, args: string[], options: object) => string;
@@ -8,7 +8,7 @@ const nodeBin = (globalThis as unknown as { process: { execPath: string } }).pro
 
 // Control de salida: no se publica con datos de muestra ni sin dominio (spec §9).
 
-const ready = { catalog: { isSample: false }, settings: { isSample: false }, site: 'https://belrolls.pe' };
+const ready = { catalog: { isSample: false }, settings: { isSample: false }, site: 'https://belrolls.com' };
 
 describe('launchBlockers', () => {
   it('sin muestras y con dominio no hay nada que bloquee', () => {
@@ -23,40 +23,40 @@ describe('launchBlockers', () => {
   });
 });
 
+// Aviso de fin de venta: no bloquea, pero avisa con tiempo para cargar la temporada siguiente.
+describe('seasonWarning', () => {
+  const settings = { seasons: [{ deliverTo: '2027-12-31' }] };
+  const ending = 'La venta termina el 31 de diciembre de 2027: agrega la temporada siguiente en src/data/store-settings.ts.';
+
+  it('con 60 días o más no avisa', () => {
+    expect(seasonWarning({ settings, today: '2027-11-01' })).toBeNull();
+    expect(seasonWarning({ settings, today: '2027-10-31' })).toBeNull();
+  });
+
+  it('con 59 días avisa cuándo termina', () => {
+    expect(seasonWarning({ settings, today: '2027-11-02' })).toBe(ending);
+  });
+
+  it('si ya terminó, lo dice en pasado', () => {
+    expect(seasonWarning({ settings, today: '2028-01-01' })).toMatch(/^La venta terminó el 31 de diciembre de 2027/);
+  });
+
+  it('con varias temporadas mira la que termina más tarde', () => {
+    const two = { seasons: [{ deliverTo: '2027-12-31' }, { deliverTo: '2027-01-31' }] };
+    expect(seasonWarning({ settings: two, today: '2027-01-20' })).toBeNull();
+  });
+
+  it('sin temporadas avisa que no hay ninguna', () => {
+    expect(seasonWarning({ settings: { seasons: [] }, today: '2027-01-20' })).toBe(
+      'No hay ninguna temporada de venta: agrega una en src/data/store-settings.ts.',
+    );
+  });
+});
+
 describe('pnpm check:launch', () => {
-  it('con los datos de muestra actuales termina con error y lista lo pendiente', () => {
-    let status = 0;
-    let out = '';
-    try {
-      execFileSync(nodeBin, ['scripts/check-launch.mjs'], { encoding: 'utf8', stdio: 'pipe' });
-    } catch (e) {
-      const err = e as { status: number; stdout: string; stderr: string };
-      status = err.status;
-      out = err.stdout + err.stderr;
-    }
-    expect(status).toBe(1);
-    for (const text of [
-      'Todavía no se puede publicar',
-      'El catálogo tiene valores de muestra',
-      'Los ajustes de la tienda tienen valores de muestra',
-      'Falta el dominio',
-      'Precio base y precio de cada relleno, cobertura y topping',
-      'Qué coberturas y toppings ofrece de verdad.',
-      'la cobertura y el topping que quieras',
-      'Lista de sabores de la casa con su precio',
-      'anticipación',
-      'viernes 25',
-      'Logo original y fotos sin texto encima',
-      'el rol generado se parece al suyo',
-      '«hechos a mano»',
-      'Arma o elige',
-      'Revisa tu pedido',
-      'Confirma por WhatsApp',
-      'Lúcuma con chocolate',
-    ]) {
-      expect(out).toContain(text);
-    }
-    // Ella confirmó que el máximo es 1 topping: ya no queda pendiente.
-    expect(out).not.toContain('buen máximo');
+  it('con los datos reales termina bien', () => {
+    const out = execFileSync(nodeBin, ['scripts/check-launch.mjs'], { encoding: 'utf8', stdio: 'pipe' });
+    expect(out).toContain('Listo para publicar');
+    expect(out).not.toContain('Datos que debe confirmar');
   });
 });

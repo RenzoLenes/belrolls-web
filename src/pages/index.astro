@@ -12,11 +12,15 @@ import SampleNotice from '../components/SampleNotice.astro';
 import { catalog } from '../data/catalog';
 import { storeSettings } from '../data/store-settings';
 import { serializeStoreData } from '../scripts/store-data';
+import { bakeryJsonLd } from '../lib/seo';
+
+const jsonLd = bakeryJsonLd({ catalog, settings: storeSettings, site: Astro.site! });
 ---
 
 <Base
-  title="Belrolls · Roles de canela a pedido"
-  description="Roles de canela grandes y recién horneados. Arma el tuyo con relleno, cobertura y topping, o elige un sabor de la casa, y pídelo por WhatsApp."
+  title="Belrolls · Roles de canela a pedido en Lima"
+  description="Cinnamon rolls grandes y recién horneados, con delivery en Lima. Arma el tuyo con relleno, cobertura y topping, o elige un sabor de la casa, y pídelo por WhatsApp."
+  jsonLd={jsonLd}
 >
   <Header />
   <SampleNotice />

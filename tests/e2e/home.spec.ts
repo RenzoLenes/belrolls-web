@@ -89,9 +89,40 @@ test('la primera carga de la portada pesa menos de 1,5 MB', async ({ page }, tes
   expect(total).toBeLessThan(1.5 * 1024 * 1024);
 });
 
-test('con datos de muestra se avisa «Precios de muestra» una sola vez', async ({ page }) => {
+test('con datos reales no hay aviso «Precios de muestra»', async ({ page }) => {
   await page.goto('/');
-  const notice = page.getByText('Precios de muestra');
-  await expect(notice).toHaveCount(1);
-  await expect(notice).toBeVisible();
+  await expect(page.locator('h1')).toBeVisible();
+  await expect(page.getByText('Precios de muestra')).toHaveCount(0);
+});
+
+test('la portada declara su dirección oficial', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://belrolls.com/');
+});
+
+test('robots.txt cierra el panel y el sitemap lista solo la web pública', async ({ request }) => {
+  const robots = await request.get('/robots.txt');
+  expect(robots.ok()).toBe(true);
+  expect(await robots.text()).toContain('Disallow: /panel');
+
+  expect((await request.get('/sitemap-index.xml')).ok()).toBe(true);
+  const sitemap = await (await request.get('/sitemap-0.xml')).text();
+  expect(sitemap).toContain('<loc>https://belrolls.com/</loc>');
+  expect(sitemap).not.toContain('/panel');
+});
+
+test('la portada trae la ficha de panadería y el título para buscadores', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveTitle('Belrolls · Roles de canela a pedido en Lima');
+  const json = await page.locator('script[type="application/ld+json"]').textContent();
+  expect(JSON.parse(json ?? '')['@type']).toBe('Bakery');
+});
+
+test('los chequeos de salud responden sin sesión', async ({ request }) => {
+  for (const path of ['/api/health', '/api/health/db']) {
+    const res = await request.get(path);
+    expect(res.status()).toBe(200);
+    expect(await res.text()).toBe('ok');
+    expect(res.headers()['cache-control']).toBe('no-store');
+  }
 });

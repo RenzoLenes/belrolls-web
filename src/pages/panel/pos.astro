@@ -1,0 +1,19 @@
+---
+// POS: el catálogo visible se carga en el servidor; la pantalla corre en el navegador.
+export const prerender = false;
+
+import PanelLayout from '../../layouts/PanelLayout.astro';
+import { PosScreen } from '../../components/panel/pos/PosScreen';
+import { catalogImages } from '../../lib/panel-images';
+import { getPanelCatalog } from '../../server/catalog/service';
+import { getDb } from '../../server/db/client';
+
+// El middleware ya exige sesión y el permiso order.create en /panel/pos.
+const actor = Astro.locals.actor!;
+const catalog = await getPanelCatalog(getDb());
+const images = await catalogImages(catalog);
+---
+
+<PanelLayout title="Nuevo pedido" actor={actor} current="/panel/pos">
+  <PosScreen client:load catalog={catalog} images={images} />
+</PanelLayout>

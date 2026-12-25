@@ -5,3 +5,7 @@ dist/
 .env*
 test-results/
 playwright-report/
+!.env.example
+
+# Sesiones guardadas por las e2e del panel
+tests/e2e/.auth/

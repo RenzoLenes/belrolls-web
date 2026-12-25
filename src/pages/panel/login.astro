@@ -1,0 +1,38 @@
+---
+// Entrada al panel. Con sesión abierta, va directo a /panel.
+export const prerender = false;
+
+import '../../styles/panel.css';
+import logo from '../../assets/logo-crema.png';
+import { LoginForm } from '../../components/panel/LoginForm';
+
+if (Astro.locals.actor) return Astro.redirect('/panel', 302);
+const logoVar = `--p-logo:url(${logo.src})`;
+---
+
+<!doctype html>
+<html lang="es-PE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#5E0013" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Entrar · Belrolls</title>
+  </head>
+  <body class="panel" style={logoVar}>
+    <div class="p-login">
+      <div class="p-login__brand">
+        <span class="p-logo" role="img" aria-label="Belrolls"></span>
+        <p>Panel de ventas</p>
+      </div>
+      <main class="p-login__main">
+        <div class="p-card p-login__card">
+          <h1 class="p-title">Entrar</h1>
+          <p class="p-sub">Usa el correo y la contraseña que te dio la administración.</p>
+          <LoginForm client:load />
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

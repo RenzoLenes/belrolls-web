@@ -1,8 +1,17 @@
-// Control de salida (spec §9): termina con error mientras el catálogo o los ajustes sean de
-// muestra, o mientras no haya dominio en astro.config.mjs (sin él, la imagen al compartir por
-// WhatsApp o Facebook queda con una ruta relativa y no se ve).
+// Control de salida: termina con error mientras el catálogo o los ajustes sean de muestra, o
+// mientras no haya dominio en astro.config.mjs (sin él, la imagen al compartir por WhatsApp o
+// Facebook queda con una ruta relativa y no se ve). Además avisa, sin bloquear, cuando la venta
+// está por terminar. Corre en CI en cada PR y en cada push a main.
 // Uso: pnpm check:launch
 import { pathToFileURL } from 'node:url';
+
+const DAY_MS = 86_400_000;
+const LIMA_OFFSET_MS = 5 * 3_600_000; // Lima es UTC−5 todo el año.
+const WARN_DAYS = 60;
+const MONTHS = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+];
 
 /**
  * Motivos que impiden publicar. Vacío = se puede publicar.
@@ -23,32 +32,46 @@ export function launchBlockers({ catalog, settings, site }) {
   return blockers;
 }
 
-// Datos que ella debe confirmar antes de publicar (spec §9).
-const pendingData = [
-  'Precio base y precio de cada relleno, cobertura y topping.',
-  'Qué coberturas y toppings ofrece de verdad.',
-  'Lista de sabores de la casa con su precio.',
-  'Con cuánta anticipación recibe pedidos (valor de muestra: 24 horas).',
-  'Fechas en que la cocina está abierta (dato del post: 21 al 31 de diciembre) y si entrega el viernes 25, Navidad.',
-  'Logo original y fotos sin texto encima.',
-  'Visto bueno de que el rol generado se parece al suyo.',
-];
+/** @param {string} date AAAA-MM-DD */
+function dayNumber(date) {
+  const [y, m, d] = date.split('-').map(Number);
+  return Date.UTC(y, m - 1, d) / DAY_MS;
+}
 
-// Textos escritos para la web que ella todavía no aprobó.
-const pendingCopy = (flavors) => [
-  'Nota a mano de la portada: «hechos a mano» (src/components/Hero.astro).',
-  'Los tres pasos de «Cómo pedir» (src/components/HowToOrder.astro):',
-  '  1. Arma o elige: «Arma tu rol con el relleno, la cobertura y el topping que quieras, o elige un sabor de la casa.»',
-  '  2. Revisa tu pedido: «Ajusta las cantidades, elige el día de entrega y deja tu nombre y distrito.»',
-  '  3. Confirma por WhatsApp: «El mensaje sale listo con todo tu pedido: lo envías y te confirmamos.»',
-  'Descripción de cada sabor (src/data/catalog.ts):',
-  ...flavors.map((f) => `  - ${f.name}: «${f.description}»`),
-];
+/** @param {string} date AAAA-MM-DD */
+function longDate(date) {
+  const [y, m, d] = date.split('-').map(Number);
+  return `${d} de ${MONTHS[m - 1]} de ${y}`;
+}
+
+/**
+ * Aviso cuando la última temporada termina en menos de 60 días, ya terminó o no hay ninguna.
+ * @param {{ settings: { seasons: { deliverTo: string }[] }, today: string }} input today en AAAA-MM-DD de Lima
+ * @returns {string | null}
+ */
+export function seasonWarning({ settings, today }) {
+  if (settings.seasons.length === 0) {
+    return 'No hay ninguna temporada de venta: agrega una en src/data/store-settings.ts.';
+  }
+  // AAAA-MM-DD ordena como texto.
+  const last = settings.seasons.map((s) => s.deliverTo).sort().at(-1);
+  const daysLeft = dayNumber(last) - dayNumber(today);
+  if (daysLeft >= WARN_DAYS) return null;
+  const verb = daysLeft < 0 ? 'terminó' : 'termina';
+  return `La venta ${verb} el ${longDate(last)}: agrega la temporada siguiente en src/data/store-settings.ts.`;
+}
 
 async function main() {
   const { catalog } = await import('../src/data/catalog.ts');
   const { storeSettings } = await import('../src/data/store-settings.ts');
   const { default: config } = await import('../astro.config.mjs');
+
+  const today = new Date(Date.now() - LIMA_OFFSET_MS).toISOString().slice(0, 10);
+  const warning = seasonWarning({ settings: storeSettings, today });
+  if (warning) {
+    // En GitHub Actions sale como advertencia amarilla en la corrida.
+    console.log(process.env.GITHUB_ACTIONS === 'true' ? `::warning::${warning}` : `Aviso: ${warning}`);
+  }
 
   const blockers = launchBlockers({ catalog, settings: storeSettings, site: config.site });
   if (blockers.length === 0) {
@@ -62,13 +85,7 @@ async function main() {
     'Bloquea:',
     ...blockers.map((b) => `  - ${b}`),
     '',
-    'Datos que debe confirmar ella (spec §9):',
-    ...pendingData.map((d, i) => `  ${i + 1}. ${d}`),
-    '',
-    'Textos que necesitan su visto bueno:',
-    ...pendingCopy(catalog.flavors).map((c) => `  ${c}`),
-    '',
-    'Cuando todo esté confirmado: pon isSample: false en ambos archivos y agrega `site` en astro.config.mjs.',
+    'Cuando esté resuelto: pon isSample: false en ambos archivos y agrega `site` en astro.config.mjs.',
   ];
   console.error(lines.join('\n'));
   process.exitCode = 1;

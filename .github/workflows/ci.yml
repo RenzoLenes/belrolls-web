@@ -1,0 +1,137 @@
+# Pruebas en cada PR; en main, además, imagen en GHCR y despliegue en Coolify.
+# Un PR solo construye la imagen para probar el Dockerfile: no la sube ni despliega.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# En un PR, un push nuevo cancela la corrida anterior. En main no se corta una corrida en curso;
+# si llegan varios pushes seguidos, GitHub salta los que esperan y despliega el último.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # Base de las e2e del panel. scripts/panel-e2e-setup.ts la borra y la siembra en cada corrida.
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: belrolls
+          POSTGRES_PASSWORD: belrolls
+          POSTGRES_DB: belrolls_test
+        ports:
+          - 5437:5432
+        options: >-
+          --health-cmd "pg_isready -U belrolls -d belrolls_test"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://belrolls:belrolls@127.0.0.1:5437/belrolls_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Falla con datos de muestra o sin dominio; avisa cuando la venta está por terminar.
+      - name: Control de salida
+        run: pnpm check:launch
+
+      - name: Tipos
+        run: pnpm check
+
+      - name: Pruebas unitarias
+        run: pnpm test
+
+      # Playwright usa el Google Chrome que ya trae el runner (channel: 'chrome').
+      - name: Pruebas de punta a punta
+        run: pnpm test:e2e
+
+      - name: Reporte de Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Solo este trabajo puede escribir en GHCR.
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # Las acciones de Docker van fijadas a un commit: tocan la llave de GHCR.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Etiquetas de la imagen
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/renzolenes/belrolls-web
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-
+
+      - name: Iniciar sesión en GHCR
+        if: github.event_name == 'push'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir la imagen (y subirla en main)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Un despliegue a la vez, y el que está en curso nunca se cancela.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Avisar a Coolify
+        env:
+          COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          if [ -z "$COOLIFY_WEBHOOK_URL" ] || [ -z "$COOLIFY_TOKEN" ]; then
+            echo "::error::Faltan los secretos de Coolify: revisa la sección Despliegue del README."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK_URL"

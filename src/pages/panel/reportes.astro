@@ -1,0 +1,20 @@
+---
+// Reportes del admin (el middleware exige reports.view). Abre en «Hoy», contado en Lima:
+// es lo que más se consulta en el día a día y el reporte más liviano de armar.
+export const prerender = false;
+
+import PanelLayout from '../../layouts/PanelLayout.astro';
+import { ReportsScreen } from '../../components/panel/admin/ReportsScreen';
+import { limaDay } from '../../domain/time';
+import { getDb } from '../../server/db/client';
+import { getReport } from '../../server/reports/service';
+
+const actor = Astro.locals.actor!;
+const today = limaDay(new Date());
+const range = { from: today, to: today };
+const report = await getReport(getDb(), actor, range);
+---
+
+<PanelLayout title="Reportes" actor={actor} current="/panel/reportes">
+  <ReportsScreen client:load initial={report} initialRange={range} />
+</PanelLayout>

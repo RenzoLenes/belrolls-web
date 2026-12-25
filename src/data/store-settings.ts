@@ -14,13 +14,13 @@ export interface StoreSettings {
   closedDates: string[]; // AAAA-MM-DD
 }
 
-// Ajustes de muestra: reemplazar por los reales antes de publicar.
+// Ajustes reales de la tienda, confirmados por la dueña el 2026-12-24.
 export const storeSettings: StoreSettings = {
-  isSample: true,
+  isSample: false,
   whatsapp: '51933632662',
   deliveryWeekdays: [1, 3, 5],
   freeShippingMin: 3500,
   leadHours: 24,
-  seasons: [{ ordersFrom: '2026-12-18', deliverFrom: '2026-12-21', deliverTo: '2026-12-31' }],
+  seasons: [{ ordersFrom: '2026-12-18', deliverFrom: '2026-12-28', deliverTo: '2027-12-31' }],
   closedDates: [],
 };

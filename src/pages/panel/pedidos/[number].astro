@@ -1,0 +1,58 @@
+---
+// Detalle de un pedido: 404 si el número no existe, 403 si el rol no puede verlo
+// (logística con un pedido anulado o entregado otro día).
+export const prerender = false;
+
+import PanelLayout from '../../../layouts/PanelLayout.astro';
+import { OrderDetail } from '../../../components/panel/orders/OrderDetail';
+import { can } from '../../../domain/permissions';
+import { catalogImages } from '../../../lib/panel-images';
+import { getPanelCatalog } from '../../../server/catalog/service';
+import { getDb } from '../../../server/db/client';
+import { DomainError } from '../../../server/errors';
+import { getOrderFor } from '../../../server/orders/service';
+import type { OrderDetail as Detail } from '../../../server/orders/repo';
+
+const actor = Astro.locals.actor!;
+const db = getDb();
+const raw = Astro.params.number ?? '';
+const number = /^\d{1,9}$/.test(raw) ? Number(raw) : Number.NaN;
+
+let order: Detail | null = null;
+let problem: { status: 403 | 404; title: string; text: string } | null = null;
+try {
+  order = await getOrderFor(db, actor, number);
+} catch (error) {
+  if (!(error instanceof DomainError)) throw error;
+  if (error.code === 'NOT_FOUND') {
+    problem = { status: 404, title: 'Pedido no encontrado', text: `No hay ningún pedido con el número ${raw}.` };
+  } else if (error.code === 'FORBIDDEN') {
+    problem = { status: 403, title: 'No puedes ver este pedido', text: 'Tu usuario no tiene permiso para ver este pedido.' };
+  } else {
+    throw error;
+  }
+}
+if (problem) Astro.response.status = problem.status;
+
+// R18: catálogo y fotos para todo pedido no anulado si el rol puede editar alguna vez
+// (admin y ventas). Así, tras «Regresar entrega», «Editar» aparece sin recargar.
+// Quién edita y cuándo lo sigue decidiendo can(order.edit) en la isla y en el servidor.
+const editable = order !== null && order.voidedAt === null && can(actor, 'order.edit');
+const catalog = editable ? await getPanelCatalog(db) : undefined;
+const images = catalog ? await catalogImages(catalog) : undefined;
+const title = order ? `Pedido #${order.number}` : (problem?.title ?? 'Pedido');
+---
+
+<PanelLayout title={title} actor={actor} current="/panel/pedidos">
+  {
+    order ? (
+      <OrderDetail client:load actor={actor} initial={order} catalog={catalog} images={images} />
+    ) : (
+      <div class="p-card p-problem">
+        <h1 class="p-title">{problem!.title}</h1>
+        <p class="p-sub">{problem!.text}</p>
+        <a class="p-btn p-btn--primary" href="/panel/pedidos">Ver los pedidos</a>
+      </div>
+    )
+  }
+</PanelLayout>

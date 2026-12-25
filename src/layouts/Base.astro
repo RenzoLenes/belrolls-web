@@ -1,13 +1,18 @@
 ---
 import '../styles/global.css';
+import { canonicalUrl, serializeJsonLd } from '../lib/seo';
 
 interface Props {
   title: string;
   description: string;
+  // Datos estructurados para buscadores (JSON-LD), si la página los tiene.
+  jsonLd?: Record<string, unknown>;
 }
-const { title, description } = Astro.props;
-// Al compartir el enlace. Sin dominio configurado (site en astro.config) queda relativa.
-const ogImage = Astro.site ? new URL('/og.jpg', Astro.site).href : '/og.jpg';
+const { title, description, jsonLd } = Astro.props;
+// `site` está en astro.config.mjs: las direcciones salen completas y sin www.
+const site = Astro.site!;
+const ogImage = new URL('/og.jpg', site).href;
+const canonical = canonicalUrl(site, Astro.url.pathname);
 ---
 
 <!doctype html>
@@ -19,6 +24,7 @@ const ogImage = Astro.site ? new URL('/og.jpg', Astro.site).href : '/og.jpg';
     <meta name="theme-color" content="#7B011A" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>{title}</title>
+    <link rel="canonical" href={canonical} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_PE" />
     <meta property="og:site_name" content="Belrolls" />
@@ -29,6 +35,7 @@ const ogImage = Astro.site ? new URL('/og.jpg', Astro.site).href : '/og.jpg';
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Dos roles de canela con frosting y el logo de Belrolls" />
     <meta name="twitter:card" content="summary_large_image" />
+    {jsonLd && <script type="application/ld+json" set:html={serializeJsonLd(jsonLd)} />}
   </head>
   <body>
     <slot />

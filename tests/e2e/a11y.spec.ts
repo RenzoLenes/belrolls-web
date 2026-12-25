@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { withStoreData } from './store-data';
 
 // Accesibilidad con axe: cero faltas graves o críticas en la página, el armador y el pedido.
 // Corre a 390 (celular) y 1440 (escritorio).
@@ -9,6 +10,7 @@ const LIMA_SUNDAY = new Date('2026-12-20T13:00:00-05:00');
 test.beforeEach(async ({ page, context }) => {
   await context.route(/https:\/\/(wa\.me|api\.whatsapp\.com)\//, (route) => route.abort());
   await page.clock.setFixedTime(LIMA_SUNDAY);
+  await withStoreData(page);
 });
 
 async function seriousViolations(page: Page, include?: string) {

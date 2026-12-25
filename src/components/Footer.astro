@@ -5,6 +5,7 @@ import { Image } from 'astro:assets';
 import logo from '../assets/logo-crema.png';
 import { storeSettings } from '../data/store-settings';
 import { formatWeekdays } from '../lib/delivery';
+import { INSTAGRAM_URL } from '../lib/seo';
 
 const days = formatWeekdays(storeSettings.deliveryWeekdays);
 const phone = storeSettings.whatsapp;
@@ -16,7 +17,7 @@ const phoneLabel = `+${phone.slice(0, 2)} ${phone.slice(2, 5)} ${phone.slice(5, 
   <Image class="logo" src={logo} alt="Belrolls" width={200} />
   <ul class="contact">
     <li>
-      <a href="https://www.instagram.com/belrolls/" rel="noopener">Instagram <span>@belrolls</span></a>
+      <a href={INSTAGRAM_URL} rel="noopener">Instagram <span>@belrolls</span></a>
     </li>
     <li>
       <a href={`https://wa.me/${phone}`} rel="noopener">WhatsApp <span>{phoneLabel}</span></a>

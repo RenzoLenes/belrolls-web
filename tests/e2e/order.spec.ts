@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { withStoreData } from './store-data';
 
 // Panel «Tu pedido». Reloj fijo en Lima; ninguna prueba abre WhatsApp: solo se lee el enlace.
 
@@ -12,25 +13,6 @@ const line = (spec: typeof nutella | typeof choco, qty: number) => ({
   qty,
   spec,
 });
-
-type StoreJson = { catalog: any; settings: any };
-
-// Reemplaza los datos incrustados en #store-data antes de que la página los lea.
-async function withStoreData(page: Page, mutate: (data: StoreJson) => void) {
-  await page.route((url) => url.pathname === '/', async (route) => {
-    const response = await route.fetch();
-    const html = await response.text();
-    const body = html.replace(
-      /(<script[^>]*id="store-data"[^>]*>)([\s\S]*?)(<\/script>)/,
-      (_m, open: string, json: string, close: string) => {
-        const data = JSON.parse(json) as StoreJson;
-        mutate(data);
-        return open + JSON.stringify(data).replace(/</g, '\\u003c') + close;
-      },
-    );
-    await route.fulfill({ response, body });
-  });
-}
 
 // Deja el pedido guardado y recarga, como quien vuelve a la página.
 async function seedCart(page: Page, cart: unknown[]) {
@@ -59,6 +41,7 @@ test.beforeEach(async ({ page, context }) => {
     return route.abort();
   });
   await page.clock.setFixedTime(LIMA_SUNDAY);
+  await withStoreData(page);
 });
 
 test('con S/ 18.50 faltan S/ 16.50 para el envío gratis; al pasar de S/ 35 ya lo tiene', async ({ page }) => {
