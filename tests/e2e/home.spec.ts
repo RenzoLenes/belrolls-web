@@ -110,3 +110,10 @@ test('robots.txt cierra el panel y el sitemap lista solo la web pública', async
   expect(sitemap).toContain('<loc>https://belrolls.com/</loc>');
   expect(sitemap).not.toContain('/panel');
 });
+
+test('la portada trae la ficha de panadería y el título para buscadores', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveTitle('Belrolls · Roles de canela a pedido en Lima');
+  const json = await page.locator('script[type="application/ld+json"]').textContent();
+  expect(JSON.parse(json ?? '')['@type']).toBe('Bakery');
+});

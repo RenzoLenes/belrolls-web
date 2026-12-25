@@ -1,12 +1,14 @@
 ---
 import '../styles/global.css';
-import { canonicalUrl } from '../lib/seo';
+import { canonicalUrl, serializeJsonLd } from '../lib/seo';
 
 interface Props {
   title: string;
   description: string;
+  // Datos estructurados para buscadores (JSON-LD), si la página los tiene.
+  jsonLd?: Record<string, unknown>;
 }
-const { title, description } = Astro.props;
+const { title, description, jsonLd } = Astro.props;
 // `site` está en astro.config.mjs: las direcciones salen completas y sin www.
 const site = Astro.site!;
 const ogImage = new URL('/og.jpg', site).href;
@@ -33,6 +35,7 @@ const canonical = canonicalUrl(site, Astro.url.pathname);
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Dos roles de canela con frosting y el logo de Belrolls" />
     <meta name="twitter:card" content="summary_large_image" />
+    {jsonLd && <script type="application/ld+json" set:html={serializeJsonLd(jsonLd)} />}
   </head>
   <body>
     <slot />
