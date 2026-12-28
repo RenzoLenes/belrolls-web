@@ -1,5 +1,6 @@
 # Pruebas en cada PR; en main, además, imagen en GHCR y despliegue en Coolify.
-# Un PR solo construye la imagen para probar el Dockerfile: no la sube ni despliega.
+# Un PR no construye la imagen (ahorra minutos): si un cambio rompe el Dockerfile, falla en main
+# antes de desplegar y producción sigue con la versión anterior.
 name: CI
 
 on:
@@ -74,6 +75,7 @@ jobs:
           retention-days: 7
 
   image:
+    if: github.event_name == 'push'
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -97,18 +99,17 @@ jobs:
             type=sha,prefix=sha-
 
       - name: Iniciar sesión en GHCR
-        if: github.event_name == 'push'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Construir la imagen (y subirla en main)
+      - name: Construir y subir la imagen
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          push: ${{ github.event_name == 'push' }}
+          push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha

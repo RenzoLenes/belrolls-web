@@ -41,7 +41,7 @@ De paso, dejar la web lista para que Google la encuentre y la muestre bien.
 
 1. **`test`**, igual que hoy: Postgres de servicio, `pnpm check`, `pnpm test`, `pnpm test:e2e`, y el reporte de Playwright si falla.
 2. **`image`**, depende de `test`.
-   - En un PR: construye la imagen sin subirla, para probar que el `Dockerfile` funciona.
+   - En un PR no corre (decisión del dueño, 2026-12-24, para ahorrar minutos): si un cambio rompe el `Dockerfile`, falla en `main` antes de desplegar.
    - En `main`: inicia sesión en GHCR con el `GITHUB_TOKEN` del propio workflow y sube la imagen con dos etiquetas, `latest` y `sha-<commit corto>`. Usa la caché de GitHub (`type=gha`) para que la segunda vez tarde menos.
 3. **`deploy`**, solo en `main`, depende de `image`. Llama al webhook de Coolify:
 
@@ -222,7 +222,7 @@ Cada paso lo hace el dueño desde la pantalla, o el agente si recibe un sí expl
   - tiene `canonical` igual a `https://belrolls.com/`;
   - ya no muestra el aviso «Precios de muestra».
 - **Fechas:** con la nueva temporada, el 24 de diciembre de 2026 la primera fecha ofrecida es el lunes 28, y el 5 de enero de 2027 sí hay fechas.
-- **Imagen:** el trabajo `image` construye en cada PR.
+- **Imagen:** el trabajo `image` construye y sube la imagen en cada push a `main`; en los PR no corre.
 
 ## 9. Pendientes
 
